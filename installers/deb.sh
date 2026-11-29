@@ -44,7 +44,7 @@ Priority: optional
 Architecture: amd64
 Depends: libgtk-3-0, libblkid1, liblzma5, libasound2t64, libmpv2
 Maintainer: Graham Williams <graham.williams@togaware.com>
-Description: Privacy preserving photo manager
+Description: Privacy-first photo manager
  PhotoPod collects your photos and securely stores them encrypted in
  your personal online data store (Pod) within a Data Vault hosted by
  your Solid Server of choice.
@@ -56,7 +56,7 @@ echo "Version: ${VER}" >> ${ROOT}/DEBIAN/control
 cat > ${ROOT}/usr/share/applications/com.togaware.${APP}.desktop << 'EOL'
 [Desktop Entry]
 Name=PhotoPod
-Comment=Simple, Private, Secure Flutter Photo Manager
+Comment=Simple, Private, Secure Photo Manager
 Exec=/usr/bin/photopod
 Icon=photopod
 Terminal=false
