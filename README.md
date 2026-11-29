@@ -1,9 +1,9 @@
 # PhotoPod
 
-PhotoPod stores, organises and views your photos and videos in your own
-[Solid](https://solidproject.org) Pod. Everything lives under
-`photopod/data/` on your own server, in ordinary image and video files
-that any other Solid application can read.
+PhotoPod is a privacy-first photo manager. It stores, organises and
+views your photos and videos in your own [Solid](https://solidproject.org)
+Pod. Everything lives under `photopod/data/` on your own server, in
+ordinary image and video files that any other Solid application can read.
 
 ## Sections
 
