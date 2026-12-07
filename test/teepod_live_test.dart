@@ -87,7 +87,9 @@ void main() {
     test('finds the faces the Pod Analyser found, alike enough to match '
         'them', () async {
       final demo =
-          jsonDecode(File('assets/demo/faces.json').readAsStringSync())
+          jsonDecode(
+                File('test/fixtures/samples/faces.json').readAsStringSync(),
+              )
               as Map<String, dynamic>;
       final known = demo['faces'] as Map<String, dynamic>;
       const names = [
@@ -97,7 +99,7 @@ void main() {
       ];
       final photos = {
         for (final name in names)
-          name: File('assets/demo/$name').readAsBytesSync(),
+          name: File('test/fixtures/samples/$name').readAsBytesSync(),
       };
       final answers = await _ask(tee, TeePodService.faces, photos);
 
@@ -131,7 +133,7 @@ void main() {
       };
       final photos = {
         for (final name in expected.keys)
-          name: File('assets/demo/$name').readAsBytesSync(),
+          name: File('test/fixtures/samples/$name').readAsBytesSync(),
       };
       final answers = await _ask(tee, TeePodService.tags, photos);
       for (final MapEntry(key: name, value: tag) in expected.entries) {

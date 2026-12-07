@@ -143,10 +143,10 @@ class _AnalyserSectionViewState<T extends AnalyserSection, C>
     if (!mounted) return;
 
     // The section's file and the catalog are both encrypted, so the
-    // security key has to be in hand before either can be read. The samples
-    // shown before login are neither.
+    // security key has to be in hand before either can be read. Without a
+    // login there is neither.
 
-    if (!index.isDemo) {
+    if (!index.isLoggedOut) {
       if (!await _unlock()) return;
       if (!mounted) return;
     }

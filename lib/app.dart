@@ -45,7 +45,8 @@ import 'package:photopod/services/tags.dart';
 /// The root of the application.
 ///
 /// [SolidLogin] skips its login screen and goes straight to the app
-/// scaffold, which shows the bundled sample album until the user logs in to
+/// scaffold, which opens on an empty Library, ready for photos to be dropped
+/// on it, until the user logs in to
 /// their Pod on their chosen Solid server through the standard Solid-OIDC
 /// flow. The stores are provided above the login screen so
 /// that whichever section the user lands on finds them already in place: the
@@ -91,11 +92,9 @@ class App extends StatelessWidget {
         ),
         home: SolidLogin(
           // A visitor goes straight into the app, without logging in, and
-          // finds every section showing the sample album (see DemoLibrary):
-          // landscapes from around the world on the map, dates across many
-          // years, and an album of familiar faces. Logging in from the
-          // profile menu, or from the banner above each section, replaces
-          // the samples with the photos in their own Pod.
+          // lands on an empty Library ready to take photos dropped on it.
+          // Dropping some, or logging in from the profile menu or the
+          // banner above each section, opens the photos in their own Pod.
 
           skipLogin: true,
           title: appTitle.replaceAll(' - ', '\n'),

@@ -32,11 +32,11 @@ import 'package:photopod/models/face_book.dart';
 import 'package:photopod/services/face_results.dart';
 
 void main() {
-  // assets/demo/faces.json is what analyser/face_analyser answered for the
+  // test/fixtures/samples/faces.json is what analyser/face_analyser answered for the
   // sample photos, so it doubles as a record of the service's format.
 
   final demo =
-      jsonDecode(File('assets/demo/faces.json').readAsStringSync())
+      jsonDecode(File('test/fixtures/samples/faces.json').readAsStringSync())
           as Map<String, dynamic>;
   final faces = demo['faces'] as Map<String, dynamic>;
 

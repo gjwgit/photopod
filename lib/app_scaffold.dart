@@ -34,6 +34,8 @@ import 'package:photopod/models/library_section.dart';
 import 'package:photopod/screens/map_view.dart';
 import 'package:photopod/screens/media_browser.dart';
 import 'package:photopod/services/album_sharing.dart';
+import 'package:photopod/services/media_catalog.dart';
+import 'package:photopod/services/media_index.dart';
 import 'package:photopod/services/people.dart';
 import 'package:photopod/services/pod_keys.dart';
 import 'package:photopod/services/tags.dart';
@@ -76,6 +78,36 @@ class _AppScaffoldState extends State<AppScaffold> {
       context.read<Albums>().load();
       context.read<AlbumSharing>().load();
     });
+  }
+
+  /// Read the album, the hearts and the albums from the Pod again, for the
+  /// profile menu's Refresh from Pod, returning whether anything changed:
+  /// another device, or another app, may have changed the Pod since.
+
+  Future<bool> _refreshFromPod() async {
+    final index = context.read<MediaIndex>();
+    final favourites = context.read<Favourites>();
+    final albums = context.read<Albums>();
+    final sharing = context.read<AlbumSharing>();
+
+    String signature() => [
+      ...index.items.map((item) => item.id).toList()..sort(),
+      '|',
+      ...favourites.paths.toList()..sort(),
+      '|',
+      for (final name in albums.names) ...[
+        name,
+        ...albums.pathsOf(name).toList()..sort(),
+      ],
+    ].join('\n');
+
+    final before = signature();
+    MediaCatalog.invalidate();
+    await Future.wait([favourites.load(), albums.load(), sharing.load()]);
+    await index.refresh(force: true);
+    final error = index.error ?? favourites.error ?? albums.error;
+    if (error != null) throw StateError(error);
+    return signature() != before;
   }
 
   @override
@@ -197,9 +229,10 @@ class _AppScaffoldState extends State<AppScaffold> {
           child: MapView(key: ValueKey(LibrarySection.maps)),
         ),
       ],
-      appBar: const SolidAppBarConfig(
+      appBar: SolidAppBarConfig(
         title: appName,
-        versionConfig: SolidVersionConfig(
+        onRefreshFromPod: _refreshFromPod,
+        versionConfig: const SolidVersionConfig(
           changelogUrl: '$appRepo/blob/dev/CHANGELOG.md',
           showUpdateButton: true,
           downloadUrl: 'https://solidcommunity.au/installers/',

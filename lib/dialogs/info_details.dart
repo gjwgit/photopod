@@ -30,7 +30,6 @@ import 'package:photopod/constants/media.dart';
 import 'package:photopod/models/albums.dart';
 import 'package:photopod/models/media_item.dart';
 import 'package:photopod/models/photo_metadata.dart';
-import 'package:photopod/services/demo_library.dart';
 import 'package:photopod/services/shared_with_me.dart' show webIdLabel;
 import 'package:photopod/utils/formatting.dart';
 
@@ -42,13 +41,6 @@ List<(String, String)> podDetails(MediaItem item, Albums albums) {
     for (final name in albums.names)
       if (albums.contains(name, item)) name,
   ];
-
-  if (DemoLibrary.isDemo(item)) {
-    return [
-      ('Kind', kindLabel(item)),
-      ('Storage', 'A sample included with PhotoPod, not stored in a Pod'),
-    ];
-  }
 
   if (item.isShared) {
     return [

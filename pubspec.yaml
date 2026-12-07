@@ -1,7 +1,7 @@
 name: photopod
 description: "PhotoPod - Privacy-first photo manager"
 publish_to: 'none'
-version: 1.3.12+34
+version: 1.3.13+35
 
 environment:
   sdk: ^3.11.3
@@ -136,11 +136,6 @@ flutter:
   assets:
     - assets/images/app_icon.png
     - assets/images/app_image.jpg
-
-    # The sample album shown to anyone not logged in. See
-    # lib/services/demo_library.dart.
-
-    - assets/demo/
 
     # The cities and regions photos are grouped under when sorted by
     # location, from GeoNames (CC BY 4.0). See support/make_place_regions.py.

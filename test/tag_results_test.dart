@@ -26,24 +26,21 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/services.dart';
-
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:photopod/models/analyser_choice.dart';
 import 'package:photopod/models/catalog_entry.dart';
-import 'package:photopod/services/demo_library.dart';
+import 'package:photopod/models/media_item.dart';
 import 'package:photopod/services/tag_results.dart';
 import 'package:photopod/services/tags.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  // assets/demo/tags.json is what analyser/face_analyser answered for the
+  // test/fixtures/samples/tags.json is what analyser/face_analyser answered for the
   // sample photos, so it doubles as a record of the service's format.
 
   final demo =
-      jsonDecode(File('assets/demo/tags.json').readAsStringSync())
+      jsonDecode(File('test/fixtures/samples/tags.json').readAsStringSync())
           as Map<String, dynamic>;
   final samples = demo['tags'] as Map<String, dynamic>;
 
@@ -128,21 +125,33 @@ void main() {
     });
   });
 
-  test('Tags lists the samples by tag, the commonest first', () async {
-    // Nobody is logged in, so Tags shows the samples: the secure storage
-    // solidpod asks holds nothing.
-
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
-          (call) async => null,
-        );
+  test('Tags lists the samples by tag, the commonest first', () {
     final section = PhotoTags();
-    await section.analyse(
-      DemoLibrary.items,
-      backend: AnalyserBackend.solidCommunity,
-    );
-    final entries = section.tagsIn(DemoLibrary.items);
+    final photos = [
+      for (final name in samples.keys)
+        MediaItem(
+          name: name,
+          rawName: name,
+          path: 'photopod/data/media/$name',
+          url: 'https://example.org/photopod/data/media/$name',
+          isFolder: false,
+        ),
+    ];
+    for (final photo in photos) {
+      section.fileAnswer(
+        photo.path,
+        jsonEncode({
+          'format': 'photopod-tag-result',
+          'version': 1,
+          'model': tagModelId,
+          'analysed': '2026-11-11T09:00:00.000+00:00',
+          'width': 1024,
+          'height': 768,
+          'tags': samples[photo.name],
+        }),
+      );
+    }
+    final entries = section.tagsIn(photos);
 
     expect(entries, isNotEmpty);
     expect(entries.first.tag, anyOf('Mountains', 'Portrait'));
@@ -155,8 +164,8 @@ void main() {
     final mountains = entries.firstWhere((e) => e.tag == 'Mountains');
     expect(mountains.category, 'Nature');
     expect(
-      mountains.items.map((item) => item.path),
-      contains(DemoLibrary.pathOf('matterhorn.jpg')),
+      mountains.items.map((item) => item.name),
+      contains('matterhorn.jpg'),
     );
     expect(PhotoTags.categoriesOf(entries), containsAll(['Nature', 'People']));
     section.dispose();

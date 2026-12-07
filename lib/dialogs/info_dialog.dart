@@ -38,7 +38,6 @@ import 'package:photopod/models/face_book.dart' show FaceRecord;
 import 'package:photopod/models/favourites.dart';
 import 'package:photopod/models/media_item.dart';
 import 'package:photopod/models/photo_metadata.dart';
-import 'package:photopod/services/demo_library.dart';
 import 'package:photopod/services/media_catalog.dart';
 import 'package:photopod/services/people.dart';
 import 'package:photopod/services/thumbnail_cache.dart';
@@ -85,10 +84,9 @@ class _InfoDialogState extends State<_InfoDialog> {
   PhotoPlace? _place;
 
   /// Whether the item is one of the user's own, and so has a catalog entry
-  /// to tag. The samples and what others share are not the user's to label.
+  /// to tag. What others share is not the user's to label.
 
-  bool get _labellable =>
-      !widget.item.isShared && !DemoLibrary.isDemo(widget.item);
+  bool get _labellable => !widget.item.isShared;
 
   @override
   void initState() {

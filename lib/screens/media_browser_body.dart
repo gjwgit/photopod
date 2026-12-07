@@ -63,7 +63,7 @@ extension MediaBrowserBody on MediaBrowserState {
     if (widget.section.isAnalysed) {
       return Column(
         children: [
-          if (_demo) const DemoBanner(),
+          if (_loggedOut) const LoginBanner(),
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
             child: _buildHeader(context),
@@ -98,7 +98,7 @@ extension MediaBrowserBody on MediaBrowserState {
 
     return Column(
       children: [
-        if (_demo) const DemoBanner(),
+        if (_loggedOut) const LoginBanner(),
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
           child: _buildHeader(context),
@@ -185,6 +185,10 @@ extension MediaBrowserBody on MediaBrowserState {
 
     if (all.isEmpty && context.read<MediaFilter>().isActive) {
       return _buildNoMatches(context);
+    }
+
+    if (all.isEmpty && widget.section == LibrarySection.library) {
+      return _buildDropZone(context);
     }
 
     if (all.isEmpty) {
@@ -372,8 +376,8 @@ extension MediaBrowserBody on MediaBrowserState {
 
   String _emptyMessage() => switch (widget.section) {
     LibrarySection.library =>
-      'This folder holds no photos, no videos and no subfolders. Use Add, or '
-          'drag photos and videos here, to put some in.',
+      'Your album holds no photos and no videos yet. Drag some here, or use '
+          'Add, to put them in.',
     LibrarySection.albums =>
       'There are no albums yet. Select some photos or videos and use Add to '
           'album to make one.',
@@ -384,6 +388,84 @@ extension MediaBrowserBody on MediaBrowserState {
     LibrarySection.tags => 'No tags to show.',
     LibrarySection.maps => 'Nothing to map.',
   };
+
+  // An empty Library, as it is when PhotoPod starts before anyone has logged
+  // in, is one large place to drop photos and videos, outlined so that it
+  // reads as somewhere to drop them, with the picker beside it for anyone
+  // who would rather choose them.
+
+  Widget _buildDropZone(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerLow,
+          border: Border.all(color: scheme.outlineVariant, width: 2),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.add_photo_alternate_outlined,
+                  size: 72,
+                  color: scheme.primary,
+                ),
+                const Gap(16),
+                Text(
+                  'Drop photos and videos here',
+                  textAlign: TextAlign.center,
+                  style: text.headlineSmall,
+                ),
+                const Gap(8),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Text(
+                    _loggedOut
+                        ? 'Drag them from your desktop to add them to your '
+                              'album, kept private in your Pod. You will be '
+                              'asked to log in first.'
+                        : 'Drag them from your desktop to add them to your '
+                              'album, kept private in your Pod.',
+                    textAlign: TextAlign.center,
+                    style: text.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                const Gap(24),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: () => _addFiles(context),
+                      icon: const Icon(Icons.upload_file),
+                      label: const Text('Choose files'),
+                    ),
+                    if (_loggedOut)
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            SolidAuthHandler.instance.handleLogin(context),
+                        icon: const Icon(Icons.login),
+                        label: const Text('Log in'),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _buildMessage(
     BuildContext context, {

@@ -159,35 +159,17 @@ rather than over one folder, so they walk the folders once and share the
 result. The walk stops after 400 folders or 12 levels, and says so when
 it has.
 
-## Sample album
+## Starting up
 
 PhotoPod does not ask anyone to log in before they can look around. A
-visitor goes straight into the app and finds every section filled with a
-sample album bundled in `assets/demo/`:
+visitor goes straight into the app and lands on an empty Library, ready
+for photos and videos to be dragged onto it. Dropping some, or choosing
+them with the picker, asks the visitor to log in first, since PhotoPod
+keeps them in their own Pod.
 
-- **Maps** — landscapes from six continents, from the Grand Canyon to
-  Milford Sound, and the portraits below, each carrying GPS coordinates
-  in its EXIF block.
-- **Library** — photos dated across many years, so sorting by date and
-  the timeline both have something to show.
-- **People** — recent portraits of the Nobel laureates in physics John
-  Mather, David Wineland and Adam Riess, several of each, dated and
-  placed on the map. The faces
-  are found and grouped on the device, exactly as for a real album; each
-  group is then named after whoever is in most of its photos.
-- **A video** — a short clip of the Birch Building at ANU, in the
-  Library and placed on the map too.
-- **Favourites** and **Albums** — a few hearts and two albums to start
-  with. Changes to them last until the app is closed.
-
-Every sample photo is from Wikimedia Commons and is in the public domain
-or released under CC0, so none needs attribution. The video is the
-authors' own.
-
-Nothing in the sample album is stored in a Pod, so adding, deleting,
-renaming and sharing ask the visitor to log in instead. Logging in, from
-the banner above each section or from the profile menu, replaces the
-samples with the user's own album.
+The photos in `test/fixtures/samples/` are used by the tests only and are
+not bundled with the app. Each is from Wikimedia Commons and is in the
+public domain or released under CC0.
 
 ## People and Tags: where photos are looked at
 

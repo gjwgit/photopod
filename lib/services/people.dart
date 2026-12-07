@@ -23,10 +23,7 @@
 
 library;
 
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show rootBundle;
 
 import 'package:photopod/constants/analyser.dart';
 import 'package:photopod/models/catalog_entry.dart';
@@ -34,7 +31,6 @@ import 'package:photopod/models/face_book.dart';
 import 'package:photopod/models/media_item.dart';
 import 'package:photopod/services/analyser_inbox.dart';
 import 'package:photopod/services/analyser_section.dart';
-import 'package:photopod/services/demo_library.dart';
 import 'package:photopod/services/encrypted_json_file.dart';
 import 'package:photopod/services/face_results.dart';
 import 'package:photopod/services/media_catalog.dart';
@@ -42,7 +38,6 @@ import 'package:photopod/services/teepod/face_answers.dart';
 import 'package:photopod/services/teepod/teepod_types.dart';
 
 part 'people_catalog.dart';
-part 'people_demo.dart';
 
 /// The faces file, encrypted on the Pod like the rest of PhotoPod's
 /// bookkeeping: an embedding is as personal as the face it came from.
@@ -124,18 +119,17 @@ class People extends AnalyserSection {
   @override
   int get scannedCount => _book.scanned.length;
 
-  // Whether the faces are those of the sample album shown before login,
-  // for the halves of this class in people_catalog.dart and
-  // people_demo.dart.
+  // Whether nobody is logged in, so there is no Pod or catalog, for the half
+  // of this class in people_catalog.dart.
 
-  bool get _demo => isDemo;
+  bool get _loggedOut => isLoggedOut;
 
   /// The user's own photos among [photos], arranged as People shows them.
   ///
   /// Who is in a photo is what the catalog says, whoever said it, so that a
   /// name given in Get Info counts as much as one the Analyser suggested.
-  /// The faces file adds the names of the samples, which have no catalog,
-  /// and of anyone the catalog has yet to be told of.
+  /// The faces file adds the names of anyone the catalog has yet to be
+  /// told of.
 
   PeopleSections sectionsOf(List<MediaItem> photos) {
     final own = [
@@ -290,7 +284,7 @@ class People extends AnalyserSection {
     notifyListeners();
     await save();
 
-    if (!_demo) {
+    if (!_loggedOut) {
       try {
         await MediaCatalog.renamePerson(from, name);
       } on Object catch (e) {
@@ -358,14 +352,11 @@ class People extends AnalyserSection {
   Future<void> toCatalog(Iterable<String> paths) => _toCatalog(paths);
 
   @override
-  Future<void> lookAtSamples(List<MediaItem> todo) => _scanSamples(todo);
-
-  @override
   Future<void> forgetInCatalog([Set<String>? paths]) =>
       MediaCatalog.forgetFacesBy(Analyser.source, paths: paths);
 
-  // For the halves of this class in people_catalog.dart and
-  // people_demo.dart, which cannot call the protected method themselves.
+  // For the half of this class in people_catalog.dart, which cannot call
+  // the protected method itself.
 
   void _changed() => notifyListeners();
 }

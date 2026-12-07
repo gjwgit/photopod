@@ -27,14 +27,12 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show rootBundle;
 
 import 'package:photopod/constants/analyser.dart';
 import 'package:photopod/models/catalog_entry.dart';
 import 'package:photopod/models/media_item.dart';
 import 'package:photopod/services/analyser_inbox.dart';
 import 'package:photopod/services/analyser_section.dart';
-import 'package:photopod/services/demo_library.dart';
 import 'package:photopod/services/encrypted_json_file.dart';
 import 'package:photopod/services/media_catalog.dart';
 import 'package:photopod/services/tag_results.dart';
@@ -55,12 +53,6 @@ import 'package:photopod/services/teepod/teepod_types.dart';
 /// kept has every photo's tags put there on the next scan.
 
 const _file = EncryptedJsonFile('tags.json');
-
-/// What the Analyser found for each sample photo, worked out once with
-/// `./run.sh analyse` (see analyser/face_analyser/README.md) and shipped
-/// with the app.
-
-const _demoTagsAsset = 'assets/demo/tags.json';
 
 /// The category Tags files the user's own tags under, those they add in Get
 /// Info.
@@ -127,7 +119,7 @@ class PhotoTags extends AnalyserSection {
         .add((item, score));
 
     for (final item in photos) {
-      final entry = isDemo ? null : MediaCatalog.entryOf(item.path);
+      final entry = isLoggedOut ? null : MediaCatalog.entryOf(item.path);
 
       // Once the tags are in the catalog, those the user has taken off
       // there are no longer shown.
@@ -286,20 +278,6 @@ class PhotoTags extends AnalyserSection {
 
     _catalogued.remove(path);
     return answer.failed != null;
-  }
-
-  @override
-  Future<void> lookAtSamples(List<MediaItem> todo) async {
-    final data =
-        jsonDecode(await rootBundle.loadString(_demoTagsAsset))
-            as Map<String, dynamic>;
-    final tags = {
-      for (final entry in (data['tags'] as Map<String, dynamic>).entries)
-        DemoLibrary.pathOf(entry.key): parseFoundTags(entry.value as List),
-    };
-    for (final item in todo) {
-      _photos[item.path] = tags[item.path] ?? const [];
-    }
   }
 
   @override

@@ -27,13 +27,15 @@ part of 'media_browser.dart';
 
 extension MediaBrowserDrop on MediaBrowserState {
   // Only the Library shows everything, so it alone takes files dragged from
-  // the desktop, once it knows where the album is. While a drag hovers the
+  // the desktop, once it knows where the album is, or that nobody is logged
+  // in, when a drop asks them to log in first. While a drag hovers the
   // content is outlined and says where the files will go, so the drop is not
   // a leap of faith.
 
   Widget _buildDropTarget(BuildContext context, Widget child) {
     final enabled =
-        widget.section == LibrarySection.library && _root.isNotEmpty;
+        widget.section == LibrarySection.library &&
+        (_root.isNotEmpty || _loggedOut);
     final scheme = Theme.of(context).colorScheme;
 
     return DropTarget(

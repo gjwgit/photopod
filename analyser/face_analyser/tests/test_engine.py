@@ -38,7 +38,7 @@ from face_analyser.engine import EngineConfig, FaceEngine, ImageError
 from face_analyser.models import ModelError
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLES = ROOT.parents[1] / 'assets' / 'demo'
+SAMPLES = ROOT.parents[1] / 'test' / 'fixtures' / 'samples'
 MODELS = ROOT / 'var' / 'models'
 
 

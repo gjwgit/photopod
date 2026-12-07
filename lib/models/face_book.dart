@@ -30,7 +30,7 @@ import 'dart:typed_data';
 import 'package:photopod/models/catalog_entry.dart';
 
 /// The cosine similarity at or above which two ArcFace embeddings are taken
-/// to be the same person. On the sample photos a person matched themselves
+/// to be the same person. On a set of test photos a person matched themselves
 /// at 0.64 to 0.84 and strangers at no more than 0.07; 0.40 leaves room for
 /// the same face years apart or turned away, while staying well clear of
 /// strangers (InsightFace's own verification thresholds for this model lie

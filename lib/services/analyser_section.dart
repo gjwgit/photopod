@@ -81,10 +81,9 @@ abstract class AnalyserSection extends ChangeNotifier {
 
   final List<MediaItem> _queue = [];
 
-  // Whether what is shown is the sample album shown before login, kept in
-  // memory only.
+  // Whether nobody is logged in, so there is no Pod to read or write.
 
-  bool _demo = false;
+  bool _loggedOut = false;
   bool _scanning = false;
   bool _cancelled = false;
 
@@ -184,11 +183,6 @@ abstract class AnalyserSection extends ChangeNotifier {
   @protected
   Future<void> toCatalog(Iterable<String> paths) async {}
 
-  /// File what is known in advance for the sample photos in [todo].
-
-  @protected
-  Future<void> lookAtSamples(List<MediaItem> todo);
-
   /// Take what the analysers found for this section out of the catalog, for
   /// the photos at [paths], or for every photo when [paths] is null, leaving
   /// what the user said in Get Info. Throws when the catalog cannot be
@@ -199,10 +193,10 @@ abstract class AnalyserSection extends ChangeNotifier {
 
   // -- State ---------------------------------------------------------------
 
-  /// Whether the section shows the sample album rather than a Pod.
+  /// Whether nobody is logged in, so the section has no Pod behind it.
 
   @protected
-  bool get isDemo => _demo;
+  bool get isLoggedOut => _loggedOut;
 
   /// Whether photos are being looked at, or the file read.
 
@@ -275,17 +269,17 @@ abstract class AnalyserSection extends ChangeNotifier {
   }
 
   Future<void> _load() async {
-    // Logging in or out swaps the sample album for a Pod or back, and what
+    // Logging in or out swaps an empty album for a Pod or back, and what
     // was found in one means nothing in the other.
 
-    final demo = !await isUserLoggedIn();
-    if (demo != _demo) {
+    final loggedOut = !await isUserLoggedIn();
+    if (loggedOut != _loggedOut) {
       clear();
       _loaded = false;
-      _demo = demo;
+      _loggedOut = loggedOut;
     }
     if (_loaded) return;
-    if (_demo) {
+    if (_loggedOut) {
       clear();
     } else {
       await readFile();
@@ -319,12 +313,12 @@ abstract class AnalyserSection extends ChangeNotifier {
       final changed = prune && retainOnly({for (final i in own) i.path});
 
       final named = await fromCatalog();
-      if (changed || named.isNotEmpty || (hasUnsaved && !_demo)) {
+      if (changed || named.isNotEmpty || (hasUnsaved && !_loggedOut)) {
         await save();
       }
       await toCatalog(named);
 
-      if (!_demo && await inbox.exists()) await _finishEarlier();
+      if (!_loggedOut && await inbox.exists()) await _finishEarlier();
     } on Object catch (e) {
       _error = '$e';
       debugPrint('PhotoPod: $lookingFor could not be brought up to date: $e');
@@ -366,8 +360,7 @@ abstract class AnalyserSection extends ChangeNotifier {
     _toDo = own.length;
     try {
       await load();
-      if (_demo) {
-        await lookAtSamples(own);
+      if (_loggedOut) {
         _queue.clear();
       } else {
         switch (backend) {
@@ -460,7 +453,7 @@ abstract class AnalyserSection extends ChangeNotifier {
         .toSet();
     if (remove.isEmpty) return;
     _forgotten.addAll(remove);
-    if (!_demo) {
+    if (!_loggedOut) {
       try {
         await inbox.remove(remove);
       } on Object catch (e) {
@@ -500,7 +493,7 @@ abstract class AnalyserSection extends ChangeNotifier {
     _begin();
     try {
       await load();
-      if (!_demo) {
+      if (!_loggedOut) {
         // The catalog goes first: should it refuse, nothing has been lost
         // and the user can try again.
 
@@ -551,12 +544,12 @@ abstract class AnalyserSection extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Write the file, unless the section shows the samples, reporting a
+  /// Write the file, unless nobody is logged in, reporting a
   /// failure rather than throwing.
 
   @protected
   Future<void> save() async {
-    if (_demo) return;
+    if (_loggedOut) return;
     try {
       await writeFile();
     } on Object catch (e) {

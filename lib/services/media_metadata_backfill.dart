@@ -28,7 +28,6 @@ import 'package:flutter/foundation.dart';
 
 import 'package:photopod/models/media_item.dart';
 import 'package:photopod/models/photo_metadata.dart';
-import 'package:photopod/services/demo_library.dart';
 import 'package:photopod/services/media_catalog.dart';
 import 'package:photopod/services/media_renditions.dart';
 
@@ -79,7 +78,6 @@ class MediaMetadataBackfill {
   static bool needsDetails(MediaItem item) =>
       item.isPhoto &&
       !item.isShared &&
-      !DemoLibrary.isDemo(item) &&
       MediaCatalog.metadataOf(item.path) == null &&
       !_tried.contains(item.path);
 

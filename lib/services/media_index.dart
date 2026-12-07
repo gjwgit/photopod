@@ -29,7 +29,6 @@ import 'package:solidpod/solidpod.dart' show isUserLoggedIn;
 
 import 'package:photopod/constants/media.dart';
 import 'package:photopod/models/media_item.dart';
-import 'package:photopod/services/demo_library.dart';
 import 'package:photopod/services/media_catalog.dart';
 import 'package:photopod/services/media_store.dart';
 import 'package:photopod/services/pod_media_service.dart';
@@ -71,7 +70,7 @@ class MediaIndex extends ChangeNotifier {
   final SharedWithMe _shared;
 
   List<MediaItem> _items = const [];
-  bool _demo = false;
+  bool _loggedOut = false;
   bool _loading = false;
   bool _stale = true;
   bool _truncated = false;
@@ -81,12 +80,12 @@ class MediaIndex extends ChangeNotifier {
   /// Every photo and video found, in the order the folders were walked,
   /// followed by everything shared with the user.
 
-  List<MediaItem> get items => _demo ? _items : [..._items, ..._shared.items];
+  List<MediaItem> get items =>
+      _loggedOut ? _items : [..._items, ..._shared.items];
 
-  /// Whether the album is the bundled sample one, shown because nobody is
-  /// logged in. See [DemoLibrary].
+  /// Whether nobody is logged in, so the album is empty until they do.
 
-  bool get isDemo => _demo;
+  bool get isLoggedOut => _loggedOut;
 
   /// Whether a scan is running now.
 
@@ -141,11 +140,11 @@ class MediaIndex extends ChangeNotifier {
   Future<void> refresh({bool force = false}) async {
     if (_loading) return;
 
-    // Logging in or out swaps the sample album for a real one or back, so
+    // Logging in or out swaps an empty album for a real one or back, so
     // whatever was scanned before belongs to the other and is scanned again.
 
-    final demo = !await isUserLoggedIn();
-    if (demo != _demo) force = true;
+    final loggedOut = !await isUserLoggedIn();
+    if (loggedOut != _loggedOut) force = true;
 
     // The user's own album is walked again only when it has changed, but
     // someone may have shared something since the last visit, so that is
@@ -161,15 +160,15 @@ class MediaIndex extends ChangeNotifier {
     notifyListeners();
 
     try {
-      if (demo) {
-        _items = DemoLibrary.items;
-        _demo = true;
+      if (loggedOut) {
+        _items = const [];
+        _loggedOut = true;
         _truncated = false;
         _stale = false;
         _scannedAt = DateTime.now();
         return;
       }
-      _demo = false;
+      _loggedOut = false;
 
       final root = await PodMediaService.rootPath();
       final found = <MediaItem>[...await MediaStore.list()];

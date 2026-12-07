@@ -32,7 +32,6 @@ import 'package:solidpod/solidpod.dart' show getDataDirPath, isUserLoggedIn;
 
 import 'package:photopod/constants/media.dart';
 import 'package:photopod/models/media_item.dart';
-import 'package:photopod/services/demo_library.dart';
 import 'package:photopod/services/encrypted_json_file.dart';
 import 'package:photopod/services/media_names.dart'
     show isRandomFolderName, randomFolderName;
@@ -175,10 +174,10 @@ class Albums extends ChangeNotifier {
 
   bool _fromPod = false;
 
-  // Whether these are the sample albums shown before login, kept in memory
-  // only: there is no Pod to write them to.
+  // Whether nobody is logged in, so the albums are kept in memory only:
+  // there is no Pod to write them to.
 
-  bool _demo = false;
+  bool _loggedOut = false;
 
   /// Writes are chained rather than issued in parallel, so that two changes
   /// in quick succession cannot race and leave the older one on the Pod.
@@ -220,18 +219,10 @@ class Albums extends ChangeNotifier {
 
   Future<void> load() async {
     try {
-      _demo = !await isUserLoggedIn();
-      if (_demo) {
-        // Nothing is ever written for a sample album, but rename and delete
-        // look for its file before doing anything, so each is given one.
-
-        final samples = DemoLibrary.albums;
-        _files
-          ..clear()
-          ..addAll({for (final name in samples.keys) name: name});
-        _albums
-          ..clear()
-          ..addAll(samples);
+      _loggedOut = !await isUserLoggedIn();
+      if (_loggedOut) {
+        _files.clear();
+        _albums.clear();
         _error = null;
         return;
       }
@@ -498,9 +489,9 @@ class Albums extends ChangeNotifier {
   // write would poison every write after it.
 
   Future<bool> _chain(Future<void> Function() action) {
-    // Changes to the sample albums are made in memory, and that is all.
+    // Without a Pod, changes are made in memory, and that is all.
 
-    if (_demo) return Future.value(true);
+    if (_loggedOut) return Future.value(true);
 
     final write = _writes.then((_) async {
       try {

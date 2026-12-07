@@ -34,7 +34,8 @@ import 'package:gap/gap.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:solidpod/solidpod.dart' show KeyManager, isUserLoggedIn;
-import 'package:solidui/solidui.dart' show getKeyFromUserIfRequired;
+import 'package:solidui/solidui.dart'
+    show SolidAuthHandler, getKeyFromUserIfRequired;
 
 import 'package:photopod/constants/app.dart';
 import 'package:photopod/constants/media.dart';
@@ -60,7 +61,6 @@ import 'package:photopod/screens/people_view.dart';
 import 'package:photopod/screens/tags_view.dart';
 import 'package:photopod/services/album_sharing.dart';
 import 'package:photopod/services/analyser_section.dart';
-import 'package:photopod/services/demo_library.dart';
 import 'package:photopod/services/media_catalog.dart';
 import 'package:photopod/services/media_duplicates.dart';
 import 'package:photopod/services/media_index.dart';
@@ -81,8 +81,8 @@ import 'package:photopod/services/video_frame.dart';
 import 'package:photopod/utils/formatting.dart';
 import 'package:photopod/utils/resource_name.dart';
 import 'package:photopod/widgets/album_list.dart';
-import 'package:photopod/widgets/demo_banner.dart';
 import 'package:photopod/widgets/filter_bar.dart';
+import 'package:photopod/widgets/login_banner.dart';
 import 'package:photopod/widgets/media_grid.dart';
 import 'package:photopod/widgets/media_list.dart';
 import 'package:photopod/widgets/media_timeline.dart';
@@ -152,10 +152,10 @@ class MediaBrowserState extends State<MediaBrowser> {
 
   String? _error;
 
-  /// Whether nobody is logged in, so this section shows the bundled sample
-  /// album rather than a Pod. See [DemoLibrary].
+  /// Whether nobody is logged in, so this section has no Pod behind it and
+  /// shows an empty album, ready for photos to be dropped on it.
 
-  bool _demo = false;
+  bool _loggedOut = false;
 
   /// Whether files are being dragged over the Library right now.
 
@@ -183,14 +183,11 @@ class MediaBrowserState extends State<MediaBrowser> {
   Future<void> _start() async {
     try {
       // PhotoPod skips the login screen, so a visitor who has not logged in
-      // is shown the sample album, which needs no folder on any Pod.
+      // starts on an empty album, ready for photos to be dropped on it.
 
       if (!await isUserLoggedIn()) {
         if (!mounted) return;
-        setState(() {
-          _demo = true;
-          _root = DemoLibrary.root;
-        });
+        setState(() => _loggedOut = true);
         await reload();
         return;
       }
@@ -242,7 +239,7 @@ class MediaBrowserState extends State<MediaBrowser> {
   Future<void> reload({bool force = false}) async {
     // Another device may have renamed something since the names were read.
 
-    if (force && !_demo) MediaCatalog.invalidate();
+    if (force && !_loggedOut) MediaCatalog.invalidate();
 
     // The names of the files are encrypted, so the key is asked for before
     // the album is listed rather than after, when the tiles would already be
@@ -252,7 +249,7 @@ class MediaBrowserState extends State<MediaBrowser> {
     // well would stack a second prompt on the first.
 
     final asksForKey = !widget.section.isAnalysed;
-    if (asksForKey && !_demo && await MediaCatalog.needsKey() && mounted) {
+    if (asksForKey && !_loggedOut && await MediaCatalog.needsKey() && mounted) {
       await _ensureSecurityKey(context);
     }
     if (!mounted) return;
@@ -282,7 +279,7 @@ class MediaBrowserState extends State<MediaBrowser> {
     // Refreshing the albums is also when any sharing that fell behind — say,
     // a heart given from the preview — is caught up.
 
-    if (force && !_demo && widget.section == LibrarySection.albums) {
+    if (force && !_loggedOut && widget.section == LibrarySection.albums) {
       await _syncSharing(context);
       if (!mounted) return;
     }
@@ -300,7 +297,7 @@ class MediaBrowserState extends State<MediaBrowser> {
   // read thumbnails while their photos are being moved.
 
   Future<void> _fillInDetails() async {
-    if (!_demo) await StorageUpgrade.settled;
+    if (!_loggedOut) await StorageUpgrade.settled;
     if (!mounted) return;
     final index = context.read<MediaIndex>();
     if (index.error != null) return;

@@ -42,14 +42,13 @@ import 'package:photopod/models/map_source.dart';
 import 'package:photopod/models/media_filter.dart';
 import 'package:photopod/models/media_item.dart';
 import 'package:photopod/models/photo_metadata.dart';
-import 'package:photopod/services/demo_library.dart';
 import 'package:photopod/services/media_catalog.dart';
 import 'package:photopod/services/media_index.dart';
 import 'package:photopod/services/pod_keys.dart';
 import 'package:photopod/services/thumbnail_cache.dart';
 import 'package:photopod/utils/formatting.dart';
-import 'package:photopod/widgets/demo_banner.dart';
 import 'package:photopod/widgets/filter_bar.dart';
+import 'package:photopod/widgets/login_banner.dart';
 import 'package:photopod/widgets/media_grid.dart' show mediaTooltipMarkdown;
 import 'package:photopod/widgets/media_thumbnail.dart';
 
@@ -162,15 +161,13 @@ class _MapViewState extends State<MapView> {
     if (!force && _scannedAt != null && _scannedAt == index.scannedAt) return;
 
     // Videos say nothing about where they were taken, except those the user
-    // has given a place, and the sample video, whose place is known; see
-    // DemoLibrary.
+    // has given a place.
 
     final photos = [
       ...index.photos,
       ...index.videos.where(
         (video) => MediaCatalog.placeOf(video.path) != null,
       ),
-      if (index.isDemo) ...DemoLibrary.placedVideos,
     ].take(maxMappedPhotos).toList();
 
     // Whatever the catalog already says about a photo needs no reading at
@@ -251,7 +248,9 @@ class _MapViewState extends State<MapView> {
         final metadata = results[i];
         if (metadata == null) continue;
         final photo = batch[i];
-        if (!photo.isShared && !index.isDemo) learnt[photo.path] = metadata;
+        if (!photo.isShared && !index.isLoggedOut) {
+          learnt[photo.path] = metadata;
+        }
         if (metadata.hasLocation) located[photo] = metadata;
       }
 
@@ -303,7 +302,7 @@ class _MapViewState extends State<MapView> {
 
     return Column(
       children: [
-        if (index.isDemo) const DemoBanner(),
+        if (index.isLoggedOut) const LoginBanner(),
         _buildStatusBar(context, index),
         const FilterBar(),
         const Divider(height: 1),

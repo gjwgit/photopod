@@ -197,9 +197,9 @@ with its own inbox (`lib/services/analyser_inbox.dart`) and file.
   in the catalog, where Get Info shows them and the filter bar finds them.
 - **Deleting a photo** deletes its faces and tags from both files, and its
   photo or answer from either inbox if still there.
-- **Before login**, the sample album uses `assets/demo/faces.json` and
-  `assets/demo/tags.json`, worked out once with `./run.sh analyse` (see
-  [Development](#development)).
+- **Tests** use `test/fixtures/samples/faces.json` and
+  `test/fixtures/samples/tags.json`, worked out once with `./run.sh analyse`
+  (see [Development](#development)).
 
 ## Preparing the Analyser Pod
 
@@ -624,12 +624,12 @@ commercial use.
 - `tests/test_crypto.py`: solidpod compatibility vectors.
 
 When the models or the sample album change, regenerate PhotoPod's
-`assets/demo/faces.json` from the PhotoPod folder and check it with
+`test/fixtures/samples/faces.json` from the PhotoPod folder and check it with
 `flutter test test/face_engine_test.dart`:
 
 ```bash
 A=analyser/face_analyser
-$A/.venv/bin/python -I - "$A" assets/demo <<'PY'
+$A/.venv/bin/python -I - "$A" test/fixtures/samples <<'PY'
 import json, pathlib, subprocess, sys
 a, demo = sys.argv[1], pathlib.Path(sys.argv[2])
 photos = sorted(p for p in demo.glob('*.jpg') if not p.stem.endswith('_poster'))
@@ -645,12 +645,12 @@ data = {'format': 'photopod-demo-faces', 'version': 1,
 PY
 ```
 
-Likewise `assets/demo/tags.json`, checked with
+Likewise `test/fixtures/samples/tags.json`, checked with
 `flutter test test/tag_results_test.dart`:
 
 ```bash
 A=analyser/face_analyser
-$A/.venv/bin/python -I - "$A" assets/demo <<'PY'
+$A/.venv/bin/python -I - "$A" test/fixtures/samples <<'PY'
 import json, pathlib, subprocess, sys
 a, demo = sys.argv[1], pathlib.Path(sys.argv[2])
 photos = sorted(p for p in demo.glob('*.jpg') if not p.stem.endswith('_poster'))

@@ -34,7 +34,7 @@ from face_analyser.models import ModelError
 from face_analyser.tagger import EMBEDDINGS, TagConfig, TagEngine, Vocabulary
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLES = ROOT.parents[1] / 'assets' / 'demo'
+SAMPLES = ROOT.parents[1] / 'test' / 'fixtures' / 'samples'
 MODELS = ROOT / 'var' / 'models'
 
 

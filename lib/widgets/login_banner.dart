@@ -1,4 +1,4 @@
-/// The strip that says the sample album is showing, with a way to log in.
+/// The strip that says nobody is logged in, with a way to log in.
 ///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
@@ -27,15 +27,14 @@ import 'package:gap/gap.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:solidui/solidui.dart' show SolidAuthHandler;
 
-/// A strip across the top of a section saying that the photos below are the
-/// samples bundled with the app, not anyone's own, with a button to log in
-/// and see one's own instead.
+/// A strip across the top of a section saying that nobody is logged in, so
+/// there is no album to show yet, with a button to log in.
 ///
 /// Logging in replaces the whole app frame, so every section starts afresh
 /// on the Pod as soon as the login succeeds.
 
-class DemoBanner extends StatelessWidget {
-  const DemoBanner({super.key});
+class LoginBanner extends StatelessWidget {
+  const LoginBanner({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -56,8 +55,8 @@ class DemoBanner extends StatelessWidget {
             const Gap(12),
             Expanded(
               child: Text(
-                'You are looking at sample photos and videos. Log in to see '
-                'your own, kept private in your Pod.',
+                'You are not logged in. Log in to see your photos and videos, '
+                'and to add more, kept private in your Pod.',
                 style: text.bodyMedium?.copyWith(
                   color: scheme.onSecondaryContainer,
                 ),

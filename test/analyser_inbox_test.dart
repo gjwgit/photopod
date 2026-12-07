@@ -116,7 +116,7 @@ void main() {
     // answer it writes beside the photo (service.py).
 
     final sample =
-        (jsonDecode(File('assets/demo/faces.json').readAsStringSync())
+        (jsonDecode(File('test/fixtures/samples/faces.json').readAsStringSync())
                 as Map<String, dynamic>)['faces']['john_mather_2012.jpg']
             as List;
 

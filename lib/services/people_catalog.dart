@@ -40,7 +40,7 @@ extension _PeopleCatalog on People {
   /// photos in Get Info, returning the photos of anyone so named.
 
   Future<Set<String>> _nameFromCatalog() async {
-    if (_demo) return const {};
+    if (_loggedOut) return const {};
     try {
       await MediaCatalog.ensureLoaded();
     } on Object catch (e) {
@@ -66,7 +66,7 @@ extension _PeopleCatalog on People {
   /// change to the same photos lists them again.
 
   Future<void> _toCatalog(Iterable<String> paths) async {
-    if (_demo) return;
+    if (_loggedOut) return;
     final found = _book.namedFaces(paths, Analyser.source);
     if (found.isEmpty) return;
     try {

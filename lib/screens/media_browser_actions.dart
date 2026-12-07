@@ -328,7 +328,7 @@ extension MediaBrowserActions on MediaBrowserState {
     }
     final backend = await chosenAnalyser(context);
     if (backend == null || !context.mounted) return;
-    if (!_demo && !await _ensureSecurityKey(context)) return;
+    if (!_loggedOut && !await _ensureSecurityKey(context)) return;
     if (!context.mounted) return;
 
     unawaited(section.analyse(photos, backend: backend));
@@ -370,22 +370,39 @@ extension MediaBrowserActions on MediaBrowserState {
     }
   }
 
-  /// Whether the sample album is showing, in which case [what] cannot be
-  /// done, and the user is told why and how to do it for real.
+  /// Whether nobody is logged in, in which case [what] cannot be done yet,
+  /// and the user is offered the chance to log in.
   ///
-  /// The samples are part of the app, not files in a Pod, so anything that
-  /// writes to a Pod has nowhere to write. Hearts and albums still work on
-  /// the samples, in memory, so that a visitor can try them.
+  /// Photos and videos are kept in the user's Pod, so without a login there
+  /// is nowhere to put them. Logging in replaces the whole app frame, and
+  /// the Library opens on the Pod, where the photos can be dropped again.
 
   Future<bool> _needsPod(BuildContext context, String what) async {
-    if (!_demo) return false;
-    await showErrorDialog(
-      context,
-      'Log in to $what',
-      'These are sample photos and videos, included with PhotoPod to show '
-          'what it can do. They are not stored in a Pod.\n\n'
-          'Log in to $what in your own Pod.',
+    if (!_loggedOut) return false;
+    final logIn = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Log in to $what'),
+        content: const Text(
+          'PhotoPod keeps your photos and videos private in your own Pod. '
+          'Log in to your Pod, then add them to your album.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(context).pop(true),
+            icon: const Icon(Icons.login),
+            label: const Text('Log in'),
+          ),
+        ],
+      ),
     );
+    if (logIn == true && context.mounted) {
+      await SolidAuthHandler.instance.handleLogin(context);
+    }
     return true;
   }
 

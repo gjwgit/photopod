@@ -265,9 +265,9 @@ extension MediaBrowserAlbums on MediaBrowserState {
   /// shared an album.
 
   Future<void> _syncSharing(BuildContext context) async {
-    // The sample albums are never shared, and have no files to share.
+    // Without a login there is nothing to share.
 
-    if (_demo) return;
+    if (_loggedOut) return;
 
     final sharing = context.read<AlbumSharing>();
     final favourites = context.read<Favourites>();
