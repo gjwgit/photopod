@@ -1,4 +1,4 @@
-/// Privacy preserving photo manager
+/// Privacy-first photo manager
 ///
 // Time-stamp: <Monday 2026-09-21 17:03:18 +1000 Graham Williams>
 ///

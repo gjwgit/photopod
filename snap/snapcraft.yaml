@@ -3,7 +3,7 @@
 # merges template changes in.
 
 name: photopod
-summary: Privacy preserving photo manager.
+summary: Privacy-first photo manager.
 description: |
   PhotoPod collects your photos and securely stores them encrypted in
   your personal online data store (Pod) within a Data Vault hosted by

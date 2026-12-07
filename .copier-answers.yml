@@ -1,7 +1,7 @@
 # Changes here will be overwritten by Copier. Change a value with
 # `copier update --data key=value` or by editing it here and running
 # `copier update`.
-_commit: v0.8.7
+_commit: v0.8.10
 _src_path: gh:gjwgit/fluttertmpl
 kind: app
 android: true
@@ -10,8 +10,8 @@ owner: gjwgit
 copyright: 2026, Togaware Pty Ltd
 publisher: Togaware Pty Ltd
 name: PhotoPod
-summary: Privacy preserving photo manager
-comment: Simple, Private, Secure Flutter Photo Manager
+summary: Privacy-first photo manager
+comment: Simple, Private, Secure Photo Manager
 categories:
 - Graphics
 - Photography
