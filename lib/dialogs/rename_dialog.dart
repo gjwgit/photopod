@@ -90,6 +90,7 @@ class _RenameDialogState extends State<_RenameDialog> {
     final noun = widget.item.isFolder ? 'folder' : 'file';
 
     return AlertDialog(
+      constraints: messageDialogConstraints,
       title: Text('Rename $noun'),
       content: Column(
         mainAxisSize: MainAxisSize.min,

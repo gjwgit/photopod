@@ -27,6 +27,22 @@ import 'dart:async' show unawaited;
 
 import 'package:flutter/material.dart';
 
+/// The widest a message dialogue may grow, in logical pixels.
+///
+/// Flutter sets no maximum width on a dialogue, so a long message would
+/// otherwise stretch it across the whole window and leave lines too long to
+/// read comfortably. Message dialogues are held to this width instead.
+
+const double messageDialogMaxWidth = 600;
+
+/// The constraints for every message dialogue, in this file and elsewhere:
+/// Flutter's usual minimum width, with [messageDialogMaxWidth] as the maximum.
+
+const BoxConstraints messageDialogConstraints = BoxConstraints(
+  minWidth: 280,
+  maxWidth: messageDialogMaxWidth,
+);
+
 /// Tell the user that something could not be done, and why.
 ///
 /// Every failed Pod operation ends here, so that a server refusal, a missing
@@ -40,6 +56,7 @@ Future<void> showErrorDialog(
 ) => showDialog<void>(
   context: context,
   builder: (context) => AlertDialog(
+    constraints: messageDialogConstraints,
     icon: Icon(Icons.error_outline, color: Theme.of(context).colorScheme.error),
     title: Text(title),
     content: Text(message),
@@ -66,6 +83,7 @@ Future<bool> showConfirmDialog(
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
+      constraints: messageDialogConstraints,
       title: Text(title),
       content: Text(message),
       actions: [
@@ -106,8 +124,8 @@ Future<bool> showConfirmDialog(
 /// The route is removed through the root navigator captured at the start, so
 /// it cannot be stranded when the calling widget is disposed mid-operation.
 ///
-/// A long [message] stretches the dialogue across the whole window, so
-/// [maxWidth] can hold it to a comfortable width, with an optional [title]
+/// The dialogue is never wider than [messageDialogMaxWidth], and [maxWidth]
+/// can hold the message to a narrower width still, with an optional [title]
 /// above it.
 
 Future<T> showWorking<T>(
@@ -133,6 +151,7 @@ Future<T> showWorking<T>(
     builder: (_) => PopScope(
       canPop: false,
       child: AlertDialog(
+        constraints: messageDialogConstraints,
         title: title == null ? null : Text(title),
         content: maxWidth == null
             ? spinner

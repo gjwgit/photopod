@@ -27,6 +27,7 @@ import 'package:flutter/material.dart';
 
 import 'package:gap/gap.dart';
 
+import 'package:photopod/dialogs/message_dialog.dart';
 import 'package:photopod/services/people.dart';
 import 'package:photopod/widgets/face_avatar.dart';
 
@@ -68,6 +69,7 @@ class _PersonNameDialogState extends State<_PersonNameDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    constraints: messageDialogConstraints,
     title: Row(
       children: [
         FaceAvatar(
