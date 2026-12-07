@@ -25,7 +25,7 @@ library;
 
 import 'dart:async' show unawaited;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The widest a message dialogue may grow, in logical pixels.
 ///

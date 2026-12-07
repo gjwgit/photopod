@@ -1,7 +1,7 @@
 name: photopod
 description: "PhotoPod - Privacy-first photo manager"
 publish_to: 'none'
-version: 1.3.10+32
+version: 1.3.11+33
 
 environment:
   sdk: ^3.11.3
@@ -34,7 +34,7 @@ dependencies:
   # the GPS coordinates its camera wrote into the file. flutter_map is pure
   # Flutter and needs no API key or platform-specific map SDK, so the same
   # code works on every platform PhotoPod builds for.
-  flutter_map: ^8.3.1
+  flutter_map: ^8.4.0
 
   # Small fixed-size spacing widget, used throughout the layout in place of
   # bare SizedBoxes.
@@ -76,7 +76,12 @@ dependencies:
 
   # Graham's own drop-in Tooltip replacement with Markdown rendering and a
   # popup delay, used for every tooltip in the app.
-  markdown_tooltip: ^0.0.10
+  markdown_tooltip: ^1.0.0
+
+  # Flutter's Material Design widgets, decoupled from the framework, whose
+  # own package:flutter/material.dart is deprecated from Flutter 3.47.
+
+  material_ui: ^1.12.0
 
   # Checking the RS256 signature on TeePod's attestation token, with
   # Google's published keys. See lib/services/teepod/attestation.dart.
@@ -102,10 +107,10 @@ dependencies:
 
   # Solid Pod storage and sharing: read/write the photo and video files on
   # the user's Pod and grant access permissions to other WebIDs.
-  solidpod: ^1.1.2
+  solidpod: ^2.0.0
 
   # Solid app scaffold, login flow, sharing UI, and shared settings/about UI.
-  solidui: ^1.5.15
+  solidui: ^2.0.2
 
   # Restore the last window size/position on Linux/macOS/Windows desktop.
   window_manager: ^0.5.1

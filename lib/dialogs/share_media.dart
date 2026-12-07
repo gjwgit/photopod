@@ -25,8 +25,8 @@ library;
 
 import 'package:flutter/foundation.dart'
     show TargetPlatform, Uint8List, compute, defaultTargetPlatform, kIsWeb;
-import 'package:flutter/material.dart';
 
+import 'package:material_ui/material_ui.dart';
 import 'package:pasteboard/pasteboard.dart';
 import 'package:path_provider/path_provider.dart' show getTemporaryDirectory;
 import 'package:share_plus/share_plus.dart';

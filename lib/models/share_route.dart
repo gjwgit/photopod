@@ -25,7 +25,8 @@ library;
 
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
-import 'package:flutter/material.dart' show IconData, Icons;
+
+import 'package:material_ui/material_ui.dart' show IconData, Icons;
 
 import 'package:photopod/models/media_item.dart';
 

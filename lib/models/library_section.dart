@@ -23,7 +23,7 @@
 
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The six ways PhotoPod offers to look at an album, one per entry in the
 /// navigation rail down the left hand side.

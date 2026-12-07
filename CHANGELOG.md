@@ -32,6 +32,7 @@ Williams](https://togaware.com/Graham.Williams.html).
 
 ## 1.3 AI Tools - Face and Tag
 
++ Migrate to material_ui with solidui 2.0.2 [1.3.11 20261208 gjw]
 + Allow web login to pods [1.3.10 20261126 tonypioneer]
 + Support TEE Analyser demonstrator for AI models [1.3.9 20261126 tonypioneer]
 + Add option to share photos amongst other apps [1.3.8 20261126 tonypioneer]

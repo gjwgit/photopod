@@ -26,12 +26,12 @@ library;
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
 import 'package:photopod/constants/media.dart';
+import 'package:photopod/widgets/legacy_material.dart';
 
 /// Play [bytes], a video already fetched from the Pod.
 ///
@@ -145,6 +145,8 @@ class _VideoPreviewState extends State<VideoPreview> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    return Video(controller: _controller, controls: AdaptiveVideoControls);
+    return legacyMaterial(
+      Video(controller: _controller, controls: AdaptiveVideoControls),
+    );
   }
 }
