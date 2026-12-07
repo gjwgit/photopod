@@ -40,6 +40,8 @@ extension MediaBrowserActions on MediaBrowserState {
     onPreview: () => _previewFirst(context),
     onGetInfo: () => _getInfo(context),
     onDownload: () => downloadMedia(context, _selectedFiles),
+    onExport: () => _export(context),
+    onImport: () => _import(context),
     onIdentifyPeople: () => _identifyPeople(context, _selectedFiles),
     onTagPhotos: () => _tagPhotos(context, _selectedFiles),
     onToggleFavourite: () => _toggleFavourite(context, _selectedFiles),

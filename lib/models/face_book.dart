@@ -412,6 +412,152 @@ class FaceBook {
     return named;
   }
 
+  /// A book of only the photos in [renames], each under the new path it
+  /// maps to, as an export holds them, keyed by the name each photo is saved
+  /// under. The people keep their ids, names and aliases. URLs are left out,
+  /// since they say where the photo is in this Pod and nowhere else.
+
+  FaceBook renamed(Map<String, String> renames) {
+    final book = FaceBook().._nextPerson = _nextPerson;
+    for (final path in scanned) {
+      final to = renames[path];
+      if (to != null) book.scanned.add(to);
+    }
+    for (final face in faces.values) {
+      final to = renames[face.path];
+      if (to == null) continue;
+      final id = '$to${face.id.substring(face.path.length)}';
+      final from = people[face.person];
+      final person = book.people.putIfAbsent(
+        face.person,
+        () => Person(face.person, from?.alias ?? '', name: from?.name),
+      );
+      person._add(face.embedding);
+      book.faces[id] = FaceRecord(
+        id: id,
+        path: to,
+        box: face.box,
+        score: face.score,
+        embedding: face.embedding,
+        image: face.image,
+        person: face.person,
+      );
+    }
+    return book;
+  }
+
+  /// Take in the faces of [other], a book from an export, for the photos in
+  /// [paths], which maps each photo's path in [other] to its path here, and
+  /// return the photos whose faces were taken in.
+  ///
+  /// Each person in [other] joins the person here of the same name, or else
+  /// the person here their faces are most like, unless both have names and
+  /// they differ, and otherwise comes in as someone new, keeping their name
+  /// when no one here has it already. A photo already looked at here keeps
+  /// its own faces, as looking at it again would, so nothing here is undone.
+
+  Set<String> absorb(FaceBook other, Map<String, String> paths) {
+    final existing = people.values.toList();
+    final byName = {
+      for (final person in existing)
+        if (person.name != null) person.name!.toLowerCase(): person,
+    };
+    final withFaces = {for (final face in faces.values) face.path};
+    final skip = {
+      for (final to in paths.values)
+        if (scanned.contains(to) || withFaces.contains(to)) to,
+    };
+
+    final taken = <String>{};
+    for (final from in other.people.values) {
+      final theirs = [
+        for (final face in other.faces.values)
+          if (face.person == from.id &&
+              paths[face.path] != null &&
+              !skip.contains(paths[face.path]))
+            face,
+      ];
+      if (theirs.isEmpty) continue;
+
+      var into = from.name == null ? null : byName[from.name!.toLowerCase()];
+      if (into == null) {
+        final centre = _centreOf(theirs);
+        Person? best;
+        var bestScore = faceMatchThreshold;
+        for (final person in existing) {
+          final score = person.similarity(centre);
+          if (score >= bestScore) {
+            best = person;
+            bestScore = score;
+          }
+        }
+        final clash =
+            best?.name != null &&
+            from.name != null &&
+            best!.name!.toLowerCase() != from.name!.toLowerCase();
+        if (best != null && !clash) into = best;
+      }
+      if (into == null) {
+        into = _newPerson();
+        final name = from.name;
+        if (name != null && !byName.containsKey(name.toLowerCase())) {
+          into.name = name;
+          byName[name.toLowerCase()] = into;
+        }
+      } else if (into.name == null && from.name != null) {
+        if (!byName.containsKey(from.name!.toLowerCase())) {
+          into.name = from.name;
+          byName[from.name!.toLowerCase()] = into;
+        }
+      }
+
+      for (final face in theirs) {
+        final to = paths[face.path]!;
+        final id = '$to${face.id.substring(face.path.length)}';
+        into._add(face.embedding);
+        faces[id] = FaceRecord(
+          id: id,
+          path: to,
+          box: face.box,
+          score: face.score,
+          embedding: face.embedding,
+          image: face.image,
+          person: into.id,
+        );
+        taken.add(to);
+      }
+    }
+
+    // Photos looked at and found to hold no one are not looked at again.
+
+    for (final path in other.scanned) {
+      final to = paths[path];
+      if (to == null || skip.contains(to)) continue;
+      scanned.add(to);
+      taken.add(to);
+    }
+    return taken;
+  }
+
+  // The centre of [faces], scaled to unit length like an embedding.
+
+  static Float32List _centreOf(List<FaceRecord> faces) {
+    final sum = Float64List(_dimensions);
+    for (final face in faces) {
+      for (var i = 0; i < _dimensions; i++) {
+        sum[i] += face.embedding[i];
+      }
+    }
+    var norm = 0.0;
+    for (final v in sum) {
+      norm += v * v;
+    }
+    norm = math.sqrt(norm);
+    return Float32List.fromList([
+      for (final v in sum) norm == 0 ? 0 : v / norm,
+    ]);
+  }
+
   Person? _closest(Float32List embedding) {
     Person? best;
     var bestScore = faceMatchThreshold;

@@ -32,6 +32,7 @@ Williams](https://togaware.com/Graham.Williams.html).
 
 ## 1.3 AI Tools - Face and Tag
 
++ Export and import album to a local folder with metadata and faces [1.3.14 20261208 gjw]
 + Start on a photo drop page, no demo photos, add Refresh from Pod [1.3.13 20261208 gjw]
 + Click to select and tap to preview, clear face and tag results [1.3.12 20261208 tonypioneer]
 + Migrate to material_ui with solidui 2.0.2 [1.3.11 20261208 gjw]

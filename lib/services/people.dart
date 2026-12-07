@@ -23,6 +23,8 @@
 
 library;
 
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:photopod/constants/analyser.dart';
@@ -340,6 +342,41 @@ class People extends AnalyserSection {
     if (answer == null) return false;
     _book.addPhoto(path, answer.faces, url: url);
     return answer.failed != null;
+  }
+
+  // -- Export and import ---------------------------------------------------
+
+  /// The faces file for an export, as JSON, holding only the photos in
+  /// [renames], each under the name it is saved as in the folder, or null
+  /// when none of them has been looked at.
+
+  Future<String?> exportFaces(Map<String, String> renames) async {
+    await load();
+    final book = _book.renamed(renames);
+    return book.scanned.isEmpty && book.faces.isEmpty ? null : book.toJson();
+  }
+
+  /// Take in the faces file of an export, [json], for the photos in [paths],
+  /// which maps each name in the folder to the photo's path in the Pod.
+  /// Returns how many photos' faces were taken in. Throws [FormatException]
+  /// when the file was made by other face models, whose faces cannot be
+  /// compared with these.
+
+  Future<int> importFaces(String json, Map<String, String> paths) async {
+    final data = jsonDecode(json);
+    if (data is! Map<String, dynamic> || data['model'] != faceModelId) {
+      throw const FormatException(
+        'The faces were found by a different face model, so they cannot be '
+        'matched with these. Use Identify People on the photos instead.',
+      );
+    }
+    await load();
+    final taken = _book.absorb(FaceBook.fromJson(json), paths);
+    if (taken.isEmpty) return 0;
+    notifyListeners();
+    await save();
+    await _toCatalog(taken);
+    return taken.length;
   }
 
   // A face found where the user has named someone in Get Info takes that

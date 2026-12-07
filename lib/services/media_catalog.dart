@@ -257,6 +257,21 @@ class MediaCatalog {
         entries[catalogKeyOf(path)] = CatalogEntry.merge(entry, other);
       });
 
+  /// Fold each entry in [others], keyed by the path of the photo it is
+  /// about, into that photo's entry, as [mergeInto] does for one, and store
+  /// the catalog once for them all, as an import of a whole folder needs.
+
+  static Future<void> mergeAll(Map<String, CatalogEntry> others) async {
+    if (others.isEmpty) return;
+    await _change((entries) {
+      for (final MapEntry(key: path, value: other) in others.entries) {
+        final entry = _forUpdate(entries, path);
+        if (entry == null) continue;
+        entries[catalogKeyOf(path)] = CatalogEntry.merge(entry, other);
+      }
+    });
+  }
+
   /// Record every name in [names], keyed by path, in a single write, for a
   /// whole folder of items that have just been given new paths. Each path
   /// [moves] names as the new place of an old one takes over everything else

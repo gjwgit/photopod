@@ -201,6 +201,19 @@ class Favourites extends ChangeNotifier {
     return _save(before);
   }
 
+  /// Put a heart on the items at the Pod-relative [added] paths, as an
+  /// import does for those that carried one. Returns false when the Pod
+  /// refused the write, and the hearts are taken off again.
+
+  Future<bool> addPaths(Iterable<String> added) async {
+    await _ensureRead();
+    final before = Set<String>.from(_paths);
+    _paths.addAll(added);
+    if (_paths.length == before.length) return true;
+    notifyListeners();
+    return _save(before);
+  }
+
   /// Forget [paths] and anything filed beneath them, for items that have just
   /// been deleted. Folders are given as a path with no trailing slash, the
   /// same shape [MediaItem.path] uses.

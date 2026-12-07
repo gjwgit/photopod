@@ -205,6 +205,13 @@ extension MediaBrowserUpload on MediaBrowserState {
 
     DuplicateChoice? always;
 
+    // How far a batch has got, and whether the user has asked it to stop,
+    // which matters most for an Import of a whole folder.
+
+    final progress = ValueNotifier('Adding to your Pod...');
+    var cancelled = false;
+    void cancel() => cancelled = true;
+
     Future<void> store(_Prepared file) async {
       await _store(file);
       if (file.name != file.upload.name) renamed[file.upload.name] = file.name;
@@ -228,7 +235,7 @@ extension MediaBrowserUpload on MediaBrowserState {
     }
 
     var next = 0;
-    while (next < files.length) {
+    while (next < files.length && !cancelled) {
       if (!context.mounted) break;
 
       // Add files until one turns out to be in the Pod already and the user
@@ -237,8 +244,14 @@ extension MediaBrowserUpload on MediaBrowserState {
       final found = await showWorking<_Duplicate?>(
         context,
         'Adding to your Pod...',
+        progress: progress,
+        onCancel: files.length > 1 ? cancel : null,
         () async {
-          while (next < files.length) {
+          while (next < files.length && !cancelled) {
+            if (files.length > 1) {
+              progress.value =
+                  'Adding ${next + 1} of ${files.length} to your Pod...';
+            }
             final upload = files[next++];
             try {
               if (kindOf(upload.name) == null) {

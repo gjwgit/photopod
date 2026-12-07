@@ -23,6 +23,8 @@
 
 library;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'package:markdown_tooltip/markdown_tooltip.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -112,6 +114,16 @@ class MediaActions {
 
   final ValueChanged<MediaSortOption> onSort;
 
+  /// Save every photo and video, and what is known about each, into a new
+  /// folder on this device.
+
+  final VoidCallback onExport;
+
+  /// Add every photo and video in a folder on this device, with what is
+  /// known about each when the folder is an export.
+
+  final VoidCallback onImport;
+
   /// Turn selecting several items at once on or off, on a phone or tablet.
   /// Turning it off, with the same button or with Done, clears the
   /// selection.
@@ -129,6 +141,8 @@ class MediaActions {
     required this.onPreview,
     required this.onGetInfo,
     required this.onDownload,
+    required this.onExport,
+    required this.onImport,
     required this.onIdentifyPeople,
     required this.onTagPhotos,
     required this.onToggleFavourite,
@@ -547,6 +561,42 @@ class MediaToolbar extends StatelessWidget {
               ),
             if ((hasFiles && !hasShared) || (single && (hasFiles || canChange)))
               const Divider(height: 1),
+            if (section.acceptsUploads && !kIsWeb) ...[
+              _menuItem(
+                icon: Icons.drive_folder_upload_outlined,
+                label: 'Export',
+                onPressed: actions.onExport,
+                tooltip: '''
+
+                **Export**
+
+                Save every photo and video in your album, at full size, into
+                a new folder on this device, called
+                `photopod_backup_yyyymmdd_hhmm` unless you name it otherwise.
+                Their titles, places, tags, people, albums and hearts are
+                saved with them, in `photopod_backup.json`, and, unless you
+                leave it out, the faces found in them, in
+                `photopod_faces.json`. The folder is not encrypted.
+
+                ''',
+              ),
+              _menuItem(
+                icon: Icons.create_new_folder_outlined,
+                label: 'Import',
+                onPressed: actions.onImport,
+                tooltip: '''
+
+                **Import**
+
+                Add every photo and video in a folder on this device to your
+                album. When the folder is a PhotoPod export, their titles,
+                places, tags, people, albums and hearts come back too, and
+                the faces found in them when the export kept them.
+
+                ''',
+              ),
+              const Divider(height: 1),
+            ],
             _menuItem(
               icon: Icons.refresh,
               label: 'Refresh',

@@ -25,6 +25,8 @@ library;
 
 import 'dart:async' show unawaited;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
+
 import 'package:material_ui/material_ui.dart';
 
 /// The widest a message dialogue may grow, in logical pixels.
@@ -127,6 +129,12 @@ Future<bool> showConfirmDialog(
 /// The dialogue is never wider than [messageDialogMaxWidth], and [maxWidth]
 /// can hold the message to a narrower width still, with an optional [title]
 /// above it.
+///
+/// A long run over many files, such as an export or an import, passes
+/// [progress], which replaces [message] as it changes, so the user can see
+/// how far it has got, and [onCancel], which offers a Cancel button. The
+/// action is expected to notice and stop at the next file; the spinner stays
+/// until it does, saying that it is stopping.
 
 Future<T> showWorking<T>(
   BuildContext context,
@@ -134,14 +142,24 @@ Future<T> showWorking<T>(
   Future<T> Function() action, {
   String? title,
   double? maxWidth,
+  ValueListenable<String>? progress,
+  VoidCallback? onCancel,
 }) async {
   final navigator = Navigator.of(context, rootNavigator: true);
+  final cancelling = ValueNotifier(false);
   final spinner = Row(
     mainAxisSize: MainAxisSize.min,
     children: [
       const CircularProgressIndicator(),
       const SizedBox(width: 16),
-      Flexible(child: Text(message)),
+      Flexible(
+        child: progress == null
+            ? Text(message)
+            : ValueListenableBuilder<String>(
+                valueListenable: progress,
+                builder: (_, text, _) => Text(text),
+              ),
+      ),
     ],
   );
   final route = DialogRoute<void>(
@@ -159,6 +177,22 @@ Future<T> showWorking<T>(
                 constraints: BoxConstraints(maxWidth: maxWidth),
                 child: spinner,
               ),
+        actions: onCancel == null
+            ? null
+            : [
+                ValueListenableBuilder<bool>(
+                  valueListenable: cancelling,
+                  builder: (_, stopping, _) => TextButton(
+                    onPressed: stopping
+                        ? null
+                        : () {
+                            cancelling.value = true;
+                            onCancel();
+                          },
+                    child: Text(stopping ? 'Stopping...' : 'Cancel'),
+                  ),
+                ),
+              ],
       ),
     ),
   );

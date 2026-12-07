@@ -59,6 +59,88 @@ FoundFace _found(
 );
 
 void main() {
+  group('export and import', () {
+    // The album exported: Alice in two photos, Bob in one, and a photo of
+    // no one, saved under the names they have in the folder.
+
+    FaceBook exported() {
+      final book = FaceBook()
+        ..addPhoto('pod/x1', [_found(_face(0))])
+        ..addPhoto('pod/x2', [_found(_face(0, 0.2)), _found(_face(10))])
+        ..addPhoto('pod/x3', const [])
+        ..addPhoto('pod/not-exported', [_found(_face(20))]);
+      book.people[book.faces['pod/x1#0']!.person]!.name = 'Alice';
+      return book.renamed({
+        'pod/x1': 'a.jpg',
+        'pod/x2': 'b.jpg',
+        'pod/x3': 'c.jpg',
+      });
+    }
+
+    test('only the photos exported go, under their names in the folder', () {
+      final book = FaceBook.fromJson(exported().toJson());
+      expect(book.scanned, {'a.jpg', 'b.jpg', 'c.jpg'});
+      expect(
+        book.faces.keys,
+        unorderedEquals(['a.jpg#0', 'b.jpg#0', 'b.jpg#1']),
+      );
+      expect(book.people, hasLength(2));
+      expect(book.people.values.map((p) => p.name), contains('Alice'));
+      expect(book.faces.values.every((f) => f.url == null), isTrue);
+    });
+
+    test('into an empty Pod, everyone comes back as they were', () {
+      final book = FaceBook();
+      final taken = book.absorb(exported(), {
+        'a.jpg': 'new/1',
+        'b.jpg': 'new/2',
+        'c.jpg': 'new/3',
+      });
+      expect(taken, {'new/1', 'new/2', 'new/3'});
+      expect(book.scanned, {'new/1', 'new/2', 'new/3'});
+      final alice = book.faces['new/1#0']!.person;
+      expect(book.people[alice]!.name, 'Alice');
+      expect(book.faces['new/2#0']!.person, alice);
+      expect(book.faces['new/2#1']!.person, isNot(alice));
+      expect(book.faces['new/1#0']!.image, isNotNull);
+    });
+
+    test('someone already here is joined, by name or by face', () {
+      final book = FaceBook()
+        ..addPhoto('old/1', [_found(_face(0, 0.1))])
+        ..addPhoto('old/2', [_found(_face(10, 0.1))]);
+      final alice = book.faces['old/1#0']!.person;
+      final bob = book.faces['old/2#0']!.person;
+      book.people[alice]!.name = 'Alice';
+
+      book.absorb(exported(), {'a.jpg': 'new/1', 'b.jpg': 'new/2'});
+
+      expect(book.people, hasLength(2));
+      expect(book.faces['new/1#0']!.person, alice);
+      expect(book.faces['new/2#1']!.person, bob);
+    });
+
+    test('two people of different names are never joined', () {
+      final book = FaceBook()..addPhoto('old/1', [_found(_face(0, 0.1))]);
+      final carol = book.faces['old/1#0']!.person;
+      book.people[carol]!.name = 'Carol';
+
+      book.absorb(exported(), {'a.jpg': 'new/1'});
+
+      final alice = book.faces['new/1#0']!.person;
+      expect(alice, isNot(carol));
+      expect(book.people[alice]!.name, 'Alice');
+    });
+
+    test('a photo already looked at here keeps its own faces', () {
+      final book = FaceBook()..addPhoto('new/1', [_found(_face(30))]);
+      final taken = book.absorb(exported(), {'a.jpg': 'new/1'});
+      expect(taken, isEmpty);
+      expect(book.faces.keys, ['new/1#0']);
+      expect(book.people, hasLength(1));
+    });
+  });
+
   test('the same face in two photos is one person, a stranger another', () {
     final book = FaceBook()
       ..addPhoto('a.jpg', [_found(_face(0)), _found(_face(10))])
