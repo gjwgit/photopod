@@ -62,7 +62,7 @@ void main() {
   group('movePhotos', () {
     test('keeps the faces and the people of a photo that moved', () {
       final book = FaceBook()
-        ..addPhoto('pod/x1', [_found(_face(0))], url: 'https://pod/x1')
+        ..addPhoto('pod/x1', [_found(_face(0))], url: 'https://example.org/x1')
         ..addPhoto('pod/x2', [_found(_face(0, 0.2)), _found(_face(10))])
         ..addPhoto('pod/x3', const []);
       final people = book.people.keys.toSet();
