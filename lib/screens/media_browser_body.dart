@@ -63,7 +63,6 @@ extension MediaBrowserBody on MediaBrowserState {
     if (widget.section.isAnalysed) {
       return Column(
         children: [
-          if (_loggedOut) const LoginBanner(),
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
             child: _buildHeader(context),
@@ -98,7 +97,6 @@ extension MediaBrowserBody on MediaBrowserState {
 
     return Column(
       children: [
-        if (_loggedOut) const LoginBanner(),
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
           child: _buildHeader(context),

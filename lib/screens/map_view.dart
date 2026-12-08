@@ -48,7 +48,6 @@ import 'package:photopod/services/pod_keys.dart';
 import 'package:photopod/services/thumbnail_cache.dart';
 import 'package:photopod/utils/formatting.dart';
 import 'package:photopod/widgets/filter_bar.dart';
-import 'package:photopod/widgets/login_banner.dart';
 import 'package:photopod/widgets/media_grid.dart' show mediaTooltipMarkdown;
 import 'package:photopod/widgets/media_thumbnail.dart';
 
@@ -302,7 +301,6 @@ class _MapViewState extends State<MapView> {
 
     return Column(
       children: [
-        if (index.isLoggedOut) const LoginBanner(),
         _buildStatusBar(context, index),
         const FilterBar(),
         const Divider(height: 1),

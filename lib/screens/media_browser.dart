@@ -84,7 +84,6 @@ import 'package:photopod/utils/formatting.dart';
 import 'package:photopod/utils/resource_name.dart';
 import 'package:photopod/widgets/album_list.dart';
 import 'package:photopod/widgets/filter_bar.dart';
-import 'package:photopod/widgets/login_banner.dart';
 import 'package:photopod/widgets/media_grid.dart';
 import 'package:photopod/widgets/media_list.dart';
 import 'package:photopod/widgets/media_timeline.dart';
