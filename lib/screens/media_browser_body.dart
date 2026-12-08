@@ -425,12 +425,20 @@ extension MediaBrowserBody on MediaBrowserState {
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 440),
                   child: Text(
-                    _loggedOut
+                    !_loggedOut
                         ? 'Drag them from your desktop to add them to your '
-                              'album, kept private in your Pod. You will be '
-                              'asked to log in first.'
+                              'album, encrypted and kept private in your Pod.'
+                        : DeviceStore.isSupported
+                        ? 'Drag them from your desktop to add them to your '
+                              'album. They are kept on this device, and '
+                              'everything works without logging in.\n\n'
+                              'Log in to a Pod to move them into it, '
+                              'encrypted and private, where you can share '
+                              'them and have AI find the people in them and '
+                              'tag them.'
                         : 'Drag them from your desktop to add them to your '
-                              'album, kept private in your Pod.',
+                              'album, kept private in your Pod. You will be '
+                              'asked to log in first.',
                     textAlign: TextAlign.center,
                     style: text.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
@@ -453,7 +461,7 @@ extension MediaBrowserBody on MediaBrowserState {
                         onPressed: () =>
                             SolidAuthHandler.instance.handleLogin(context),
                         icon: const Icon(Icons.login),
-                        label: const Text('Log in'),
+                        label: const Text('Log in to a Pod'),
                       ),
                   ],
                 ),

@@ -25,6 +25,16 @@ library;
 
 import 'package:photopod/constants/media.dart';
 
+/// What the path of a photo or video kept on this device, rather than in a
+/// Pod, starts with: `device:media/3/3f9c…e1.jpg`. No Pod-relative path can
+/// start this way, so a path alone says where its photo is.
+
+const String devicePathPrefix = 'device:';
+
+/// Whether [path] is that of a photo or video kept on this device.
+
+bool isDevicePath(String path) => path.startsWith(devicePathPrefix);
+
 /// One entry in a Pod container: either a folder or a media file.
 ///
 /// Both a Pod-relative [path] (such as `photopod/data/holiday/beach.jpg`) and
@@ -118,6 +128,13 @@ class MediaItem {
   /// being one of the user's own.
 
   bool get isShared => sharedBy != null;
+
+  /// Whether this is kept on this device rather than in a Pod. Such an item
+  /// can be browsed, favourited, put into albums and exported without
+  /// logging in, but it is moved into the Pod before it can be shared or
+  /// looked at by an analyser.
+
+  bool get isOnDevice => isDevicePath(path);
 
   /// The kind of media this file holds, or null for folders and for formats
   /// PhotoPod does not display.

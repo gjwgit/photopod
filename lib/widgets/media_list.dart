@@ -29,9 +29,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:photopod/constants/app.dart' show isTouchPlatform;
 import 'package:photopod/constants/media.dart';
 import 'package:photopod/models/media_item.dart';
+import 'package:photopod/services/device_store.dart' show DeviceStore;
 import 'package:photopod/services/shared_with_me.dart' show webIdLabel;
 import 'package:photopod/utils/formatting.dart';
-import 'package:photopod/widgets/media_grid.dart' show sharedLabel;
+import 'package:photopod/widgets/media_grid.dart' show DeviceBadge, sharedLabel;
 import 'package:photopod/widgets/media_thumbnail.dart';
 
 /// Lay [items] out one per row, with size and date alongside the name.
@@ -170,6 +171,8 @@ class MediaList extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (item.isOnDevice && DeviceStore.besidePod)
+                  DeviceBadge(colour: Theme.of(context).colorScheme.primary),
                 if (item.isShared || isSharedOut(item))
                   Tooltip(
                     message: item.isShared

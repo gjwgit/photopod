@@ -124,6 +124,15 @@ class MediaActions {
 
   final VoidCallback onImport;
 
+  /// Move the selected files kept on this device into the Pod, or with
+  /// nothing selected, everything kept on this device.
+
+  final VoidCallback onMoveToPod;
+
+  /// Move the selected files in the Pod to this device.
+
+  final VoidCallback onMoveToDevice;
+
   /// Turn selecting several items at once on or off, on a phone or tablet.
   /// Turning it off, with the same button or with Done, clears the
   /// selection.
@@ -143,6 +152,8 @@ class MediaActions {
     required this.onDownload,
     required this.onExport,
     required this.onImport,
+    required this.onMoveToPod,
+    required this.onMoveToDevice,
     required this.onIdentifyPeople,
     required this.onTagPhotos,
     required this.onToggleFavourite,
@@ -193,6 +204,10 @@ class MediaToolbar extends StatelessWidget {
     this.hasShared = false,
     this.multiSelect = false,
     this.shareRoutes = const [],
+    this.onDeviceCount = 0,
+    this.inPodCount = 0,
+    this.deviceTotal = 0,
+    this.canKeepOnDevice = false,
   });
 
   /// Which section of the app this toolbar sits in.
@@ -252,6 +267,26 @@ class MediaToolbar extends StatelessWidget {
 
   final List<ShareRoute> shareRoutes;
 
+  /// How many of the selected files are kept on this device, and so can be
+  /// moved into the Pod.
+
+  final int onDeviceCount;
+
+  /// How many of the selected files are the user's own in the Pod, and so
+  /// can be moved to this device.
+
+  final int inPodCount;
+
+  /// How many photos and videos are kept on this device altogether, which
+  /// with nothing selected can all be moved into the Pod at once.
+
+  final int deviceTotal;
+
+  /// Whether photos can be kept on this device at all, which a browser
+  /// cannot do.
+
+  final bool canKeepOnDevice;
+
   @override
   Widget build(BuildContext context) {
     final hasSelection = selectionCount > 0;
@@ -282,8 +317,9 @@ class MediaToolbar extends StatelessWidget {
           **Add photos and videos**
 
           Choose photos and videos on this device and add them to your album.
-          They are encrypted with your security key on the way into your
-          Pod.
+          Logged in to a Pod, they are encrypted with your security key on
+          the way into it. Without a login they are kept on this device,
+          and can be moved into a Pod later.
 
           ''',
           ),
@@ -561,6 +597,45 @@ class MediaToolbar extends StatelessWidget {
               ),
             if ((hasFiles && !hasShared) || (single && (hasFiles || canChange)))
               const Divider(height: 1),
+            if (onDeviceCount > 0 || (!hasSelection && deviceTotal > 0)) ...[
+              _menuItem(
+                icon: Icons.cloud_upload_outlined,
+                label: hasSelection ? 'Move to Pod' : 'Move all to Pod',
+                onPressed: actions.onMoveToPod,
+                tooltip:
+                    '''
+
+                **Move to Pod**
+
+                Move ${hasSelection ? 'the selected photos and videos kept on this device' : 'every photo and video kept on this device'}
+                into your Pod, encrypted with your security key. In your Pod
+                they can be shared, and looked at by an analyser to find the
+                people in them and tag them. They keep their names, hearts and
+                albums.
+
+                ''',
+              ),
+              const Divider(height: 1),
+            ],
+            if (canKeepOnDevice && inPodCount > 0) ...[
+              _menuItem(
+                icon: Icons.devices_outlined,
+                label: 'Move to this device',
+                onPressed: actions.onMoveToDevice,
+                tooltip: '''
+
+                **Move to this device**
+
+                Move the selected photos and videos out of your Pod and keep
+                them on this device only. They keep their names, hearts,
+                albums, and the people and tags already found in them, but
+                anyone they were shared with loses them, and no more can be
+                found in them until they are moved back.
+
+                ''',
+              ),
+              const Divider(height: 1),
+            ],
             if (section.acceptsUploads && !kIsWeb) ...[
               _menuItem(
                 icon: Icons.drive_folder_upload_outlined,

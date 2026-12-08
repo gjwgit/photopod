@@ -59,6 +59,45 @@ FoundFace _found(
 );
 
 void main() {
+  group('movePhotos', () {
+    test('keeps the faces and the people of a photo that moved', () {
+      final book = FaceBook()
+        ..addPhoto('pod/x1', [_found(_face(0))], url: 'https://pod/x1')
+        ..addPhoto('pod/x2', [_found(_face(0, 0.2)), _found(_face(10))])
+        ..addPhoto('pod/x3', const []);
+      final people = book.people.keys.toSet();
+
+      book.movePhotos({
+        'pod/x2': 'device:media/a/a.jpg',
+        'pod/x3': 'device:media/b/b.jpg',
+      });
+
+      expect(book.scanned, {
+        'pod/x1',
+        'device:media/a/a.jpg',
+        'device:media/b/b.jpg',
+      });
+      expect(book.hasScanned('pod/x2'), isFalse);
+      expect(book.faces.values.map((face) => face.path).toList()..sort(), [
+        'device:media/a/a.jpg',
+        'device:media/a/a.jpg',
+        'pod/x1',
+      ]);
+      for (final face in book.faces.entries) {
+        expect(face.key, startsWith(face.value.path));
+      }
+      expect(book.people.keys.toSet(), people);
+
+      // And back again, as when the photo returns to the Pod.
+
+      book.movePhotos({'device:media/a/a.jpg': 'pod/y2'});
+      expect(
+        book.faces.values.where((face) => face.path == 'pod/y2'),
+        hasLength(2),
+      );
+    });
+  });
+
   group('export and import', () {
     // The album exported: Alice in two photos, Bob in one, and a photo of
     // no one, saved under the names they have in the folder.

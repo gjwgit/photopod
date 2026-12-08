@@ -35,6 +35,7 @@ import 'package:photopod/constants/media.dart';
 import 'package:photopod/models/albums.dart' show albumsFolderName;
 import 'package:photopod/models/media_item.dart';
 import 'package:photopod/services/container_listing.dart';
+import 'package:photopod/services/device_store.dart';
 import 'package:photopod/services/media_catalog.dart';
 import 'package:photopod/services/media_envelope.dart';
 import 'package:photopod/services/media_integrity.dart';
@@ -197,7 +198,14 @@ class PodMediaService {
   /// gave it, and for one of the user's own that [MediaCatalog] has lost, in
   /// [MediaCatalog].
 
+  ///
+  /// A photo or video kept on this device is read straight from its file;
+  /// see [DeviceStore].
+
   static Future<MediaContent> readMedia(MediaItem item) async {
+    if (item.isOnDevice) {
+      return (bytes: await DeviceStore.read(item.path), name: null);
+    }
     await _acquire();
     try {
       final media = await _download(item);

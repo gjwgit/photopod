@@ -29,6 +29,7 @@ import 'package:solidpod/solidpod.dart' show isUserLoggedIn;
 
 import 'package:photopod/constants/media.dart';
 import 'package:photopod/models/media_item.dart';
+import 'package:photopod/services/device_store.dart';
 import 'package:photopod/services/media_catalog.dart';
 import 'package:photopod/services/media_store.dart';
 import 'package:photopod/services/pod_media_service.dart';
@@ -54,6 +55,10 @@ const int maxScanDepth = 12;
 /// on the Pod changes. The scan lists the [MediaStore], and walks any folders
 /// an earlier build left at the top of the album until they are moved into
 /// the store; see [StoreMigration].
+///
+/// The photos and videos kept on this device rather than in a Pod are part
+/// of the album too, logged in or not: without a login they are the whole
+/// of it. See [DeviceStore].
 ///
 /// What other people have shared with the user is part of the album too, so
 /// the index folds in [SharedWithMe] after its own walk: a shared photo shows
@@ -83,7 +88,8 @@ class MediaIndex extends ChangeNotifier {
   List<MediaItem> get items =>
       _loggedOut ? _items : [..._items, ..._shared.items];
 
-  /// Whether nobody is logged in, so the album is empty until they do.
+  /// Whether nobody is logged in, so the album holds only what is kept on
+  /// this device.
 
   bool get isLoggedOut => _loggedOut;
 
@@ -117,6 +123,11 @@ class MediaIndex extends ChangeNotifier {
   List<MediaItem> get photos =>
       items.where((item) => item.isPhoto).toList(growable: false);
 
+  /// Every photo and video kept on this device rather than in a Pod.
+
+  List<MediaItem> get onDevice =>
+      _items.where((item) => item.isOnDevice).toList(growable: false);
+
   /// Take up the dates [MediaCatalog] now holds for items that had none when
   /// the album was walked, without walking it again.
 
@@ -140,7 +151,7 @@ class MediaIndex extends ChangeNotifier {
   Future<void> refresh({bool force = false}) async {
     if (_loading) return;
 
-    // Logging in or out swaps an empty album for a real one or back, so
+    // Logging in or out adds a Pod to the album or takes it away, so
     // whatever was scanned before belongs to the other and is scanned again.
 
     final loggedOut = !await isUserLoggedIn();
@@ -160,8 +171,9 @@ class MediaIndex extends ChangeNotifier {
     notifyListeners();
 
     try {
+      DeviceStore.besidePod = !loggedOut;
       if (loggedOut) {
-        _items = const [];
+        _items = List.unmodifiable(await DeviceStore.list());
         _loggedOut = true;
         _truncated = false;
         _stale = false;
@@ -171,7 +183,10 @@ class MediaIndex extends ChangeNotifier {
       _loggedOut = false;
 
       final root = await PodMediaService.rootPath();
-      final found = <MediaItem>[...await MediaStore.list()];
+      final found = <MediaItem>[
+        ...await DeviceStore.list(),
+        ...await MediaStore.list(),
+      ];
       var scanned = 0;
       var truncated = false;
 

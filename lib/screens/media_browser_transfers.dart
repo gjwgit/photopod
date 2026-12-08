@@ -35,12 +35,18 @@ extension MediaBrowserTransfers on MediaBrowserState {
   Future<void> _duplicate(BuildContext context) async {
     final files = _selectedFiles;
     if (files.isEmpty) return;
-    if (await _needsPod(context, 'duplicate photos and videos')) return;
+    if (await _needsSomewhere(context, 'duplicate photos and videos')) {
+      return;
+    }
     if (!context.mounted) return;
 
-    // The original has to be decrypted and the copy encrypted again.
+    // An original in the Pod has to be decrypted and the copy encrypted
+    // again. One on this device is copied as it is.
 
-    if (!await _ensureSecurityKey(context)) return;
+    if (files.any((file) => !file.isOnDevice) &&
+        !await _ensureSecurityKey(context)) {
+      return;
+    }
     if (!context.mounted) return;
 
     final index = context.read<MediaIndex>();
@@ -74,17 +80,18 @@ extension MediaBrowserTransfers on MediaBrowserState {
   Future<void> _rename(BuildContext context) async {
     final items = _selectedItems;
     if (items.isEmpty) return;
-    if (await _needsPod(context, 'rename photos and videos')) return;
+    if (await _needsSomewhere(context, 'rename photos and videos')) return;
     if (!context.mounted) return;
 
     final item = items.first;
     final name = await showRenameDialog(context, item);
     if (name == null || !context.mounted) return;
 
-    // The names are kept encrypted, and rewriting a folder means decrypting
-    // and re-encrypting everything in it, so either way the key is needed.
+    // The names in the Pod are kept encrypted, and rewriting a folder means
+    // decrypting and re-encrypting everything in it, so either way the key
+    // is needed. A name on this device needs none.
 
-    if (!await _ensureSecurityKey(context)) return;
+    if (!item.isOnDevice && !await _ensureSecurityKey(context)) return;
     if (!context.mounted) return;
 
     final favourites = context.read<Favourites>();

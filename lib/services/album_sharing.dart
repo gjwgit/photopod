@@ -47,6 +47,7 @@ import 'package:solidpod/solidpod.dart'
         revokePermission,
         turtleToTripleMap;
 
+import 'package:photopod/models/media_item.dart' show isDevicePath;
 import 'package:photopod/services/encrypted_json_file.dart';
 import 'package:photopod/services/media_names.dart' show isRandomStoredName;
 import 'package:photopod/services/pod_keys.dart';
@@ -179,10 +180,17 @@ class AlbumSharing extends ChangeNotifier {
   /// The changes needed for every file to be shared as [albums] — each
   /// album's name mapped to the paths of what it holds — call for.
 
+  ///
+  /// Only what is in the Pod can be shared, so whatever an album holds that
+  /// is kept on this device is left out.
+
   Future<List<SharingChange>> plan(Map<String, Set<String>> albums) async {
     await load();
     return planSharing(
-      albums: albums,
+      albums: {
+        for (final album in albums.entries)
+          album.key: album.value.where((path) => !isDevicePath(path)).toSet(),
+      },
       recipients: _recipients,
       grants: _grants,
     );

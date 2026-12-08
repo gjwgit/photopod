@@ -32,6 +32,7 @@ import 'package:solidpod/solidpod.dart' show getDataDirPath, isUserLoggedIn;
 
 import 'package:photopod/constants/media.dart';
 import 'package:photopod/models/media_item.dart';
+import 'package:photopod/services/device_store.dart';
 import 'package:photopod/services/encrypted_json_file.dart';
 import 'package:photopod/services/media_names.dart'
     show isRandomFolderName, randomFolderName;
@@ -120,6 +121,46 @@ Set<String> decodeAlbum(String text) {
   }
 }
 
+/// The file, on this device, that holds which photos kept on this device
+/// are in which album; see [Albums].
+
+const String deviceAlbumsFileName = 'albums.json';
+
+/// Render the albums [albums], each a set of paths, as the JSON the file of
+/// albums on this device holds, sorted so that the same albums always
+/// produce the same bytes.
+
+String encodeDeviceAlbums(Map<String, Set<String>> albums) {
+  final names = albums.keys.toList()..sort();
+  return const JsonEncoder.withIndent('  ').convert({
+    'version': 1,
+    'albums': {
+      for (final name in names) name: (albums[name]!.toList()..sort()),
+    },
+  });
+}
+
+/// Read back what [encodeDeviceAlbums] wrote. Anything that is not the
+/// expected shape is passed over.
+
+Map<String, Set<String>> decodeDeviceAlbums(String text) {
+  try {
+    final decoded = jsonDecode(text);
+    final albums = decoded is Map<String, dynamic> ? decoded['albums'] : null;
+    if (albums is! Map<String, dynamic>) return {};
+    return {
+      for (final entry in albums.entries)
+        if (entry.key.trim().isNotEmpty && entry.value is List)
+          entry.key: {
+            for (final path in entry.value as List)
+              if (path is String && isDevicePath(path)) path,
+          },
+    };
+  } on FormatException {
+    return {};
+  }
+}
+
 /// Check [name] as the name of a new album, returning why it cannot be used,
 /// or null when it is fine.
 ///
@@ -156,6 +197,13 @@ String? validateAlbumName(
 /// name, with the album's name inside it. Items are identified exactly as favourites are, by their
 /// Pod-relative path, and a path that no longer resolves to anything is simply
 /// never matched.
+///
+/// The photos kept on this device rather than in a Pod are put into albums
+/// on this device: one file, [deviceAlbumsFileName], beside them, says which
+/// of them is in which album, logged in or not. An album may hold photos of
+/// both kinds, and shows them all; only those in the Pod are in the album
+/// file there, and so only they are shared when the album is. Without a
+/// login, every album is on this device.
 
 class Albums extends ChangeNotifier {
   final Map<String, Set<String>> _albums = <String, Set<String>>{};
@@ -174,8 +222,8 @@ class Albums extends ChangeNotifier {
 
   bool _fromPod = false;
 
-  // Whether nobody is logged in, so the albums are kept in memory only:
-  // there is no Pod to write them to.
+  // Whether nobody is logged in, so the albums are those on this device
+  // alone: there is no Pod to read or write.
 
   bool _loggedOut = false;
 
@@ -220,9 +268,13 @@ class Albums extends ChangeNotifier {
   Future<void> load() async {
     try {
       _loggedOut = !await isUserLoggedIn();
+      final onDevice = await _readDevice();
       if (_loggedOut) {
         _files.clear();
-        _albums.clear();
+        _albums
+          ..clear()
+          ..addAll(onDevice);
+        _fromPod = false;
         _error = null;
         return;
       }
@@ -257,6 +309,10 @@ class Albums extends ChangeNotifier {
         if (name.toLowerCase() == favouritesAlbumName.toLowerCase()) continue;
         found[name] = content == null ? <String>{} : decodeAlbum(content);
         where[name] = file;
+      }
+
+      for (final entry in onDevice.entries) {
+        (found[entry.key] ??= <String>{}).addAll(entry.value);
       }
 
       _files
@@ -304,20 +360,24 @@ class Albums extends ChangeNotifier {
   Future<bool> rename(String from, String to) async {
     final paths = _albums[from];
     final file = _files[from];
-    if (paths == null || file == null || from == to) return true;
+    if (paths == null || from == to) return true;
 
-    final ok = await _chain(
-      () => _fileAt(file).write(encodeAlbum(paths, name: to)),
-    );
-    if (ok) {
-      _albums
-        ..remove(from)
-        ..[to] = paths;
-      _files
-        ..remove(from)
-        ..[to] = file;
-      notifyListeners();
+    // The album takes its new name at once, so that the photos on this
+    // device are filed under it, and back again if the Pod refuses it.
+
+    void name(String was, String now) {
+      _albums[now] = _albums.remove(was)!;
+      if (file != null) _files[now] = _files.remove(was)!;
     }
+
+    name(from, to);
+    final ok = await _chain(() async {
+      if (file != null) {
+        await _fileAt(file).write(encodeAlbum(_inPod(paths), name: to));
+      }
+    });
+    if (!ok) name(to, from);
+    notifyListeners();
     return ok;
   }
 
@@ -357,16 +417,18 @@ class Albums extends ChangeNotifier {
   /// they are; only the album goes.
 
   Future<bool> delete(String name) async {
-    final paths = _albums[name];
-    final file = _files[name];
-    if (paths == null || file == null) return true;
+    final paths = _albums.remove(name);
+    final file = _files.remove(name);
+    if (paths == null) return true;
 
-    final ok = await _chain(() => _fileAt(file).delete());
-    if (ok) {
-      _albums.remove(name);
-      _files.remove(name);
-      notifyListeners();
+    final ok = await _chain(() async {
+      if (file != null) await _fileAt(file).delete();
+    });
+    if (!ok) {
+      _albums[name] = paths;
+      if (file != null) _files[name] = file;
     }
+    notifyListeners();
     return ok;
   }
 
@@ -489,15 +551,18 @@ class Albums extends ChangeNotifier {
   // write would poison every write after it.
 
   Future<bool> _chain(Future<void> Function() action) {
-    // Without a Pod, changes are made in memory, and that is all.
-
-    if (_loggedOut) return Future.value(true);
+    // Without a Pod, only the albums on this device are written. With one,
+    // the Pod is written first, and the albums on this device only once it
+    // has taken the change.
 
     final write = _writes.then((_) async {
       try {
-        if (!_fromPod) await load();
-        if (!_fromPod) throw SecurityKeyNeeded(albumsFolderName);
-        await action();
+        if (!_loggedOut) {
+          if (!_fromPod) await load();
+          if (!_fromPod) throw SecurityKeyNeeded(albumsFolderName);
+          await action();
+        }
+        await _writeDevice();
         _error = null;
         return true;
       } on Object catch (e) {
@@ -531,18 +596,63 @@ class Albums extends ChangeNotifier {
     );
     await _fileAt(
       _files[name] ??= _newFile(),
-    ).write(encodeAlbum(paths, name: name));
+    ).write(encodeAlbum(_inPod(paths), name: name));
+  }
+
+  // The paths among [paths] of photos in the Pod, which are all an album
+  // file in the Pod holds.
+
+  static Set<String> _inPod(Set<String> paths) =>
+      paths.where((path) => !isDevicePath(path)).toSet();
+
+  // Write which photos kept on this device are in which album, beside them.
+  // Without a login every album is kept, empty or not, since there is
+  // nowhere else to keep it; with one, only those holding such a photo.
+
+  Future<void> _writeDevice() async {
+    if (!DeviceStore.isSupported) return;
+    final onDevice = {
+      for (final entry in _albums.entries)
+        if (_loggedOut || entry.value.any(isDevicePath))
+          entry.key: entry.value.where(isDevicePath).toSet(),
+    };
+    final text = encodeDeviceAlbums(onDevice);
+    if (text == _deviceWritten) return;
+    await DeviceStore.writeJson(deviceAlbumsFileName, text);
+    _deviceWritten = text;
+  }
+
+  // What was last read from, or written to, the file of albums on this
+  // device, so that it is not written again unchanged.
+
+  String? _deviceWritten;
+
+  Future<Map<String, Set<String>>> _readDevice() async {
+    final text = await DeviceStore.readJson(deviceAlbumsFileName);
+    _deviceWritten = text;
+    return text == null ? {} : decodeDeviceAlbums(text);
   }
 
   /// The URL of the file that holds the album called [name], which is what
   /// is shared when the album is.
 
+  ///
+  /// An album made on this device before logging in has no file in the Pod
+  /// until something needs one, such as sharing it, and is given one then.
+
   Future<String> fileUrlOf(String name) async {
-    final file = _files[name];
-    if (file == null) {
+    final paths = _albums[name];
+    if (paths == null) {
       throw PodMediaException('There is no album called "$name".');
     }
-    return _fileAt(file).url();
+    if (_files[name] == null) {
+      if (_loggedOut || !await _chain(() => _write(name, paths))) {
+        throw PodMediaException(
+          _error ?? 'The album "$name" is not in your Pod.',
+        );
+      }
+    }
+    return _fileAt(_files[name]!).url();
   }
 
   static Future<String> _folderPath() async =>

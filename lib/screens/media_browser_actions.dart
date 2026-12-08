@@ -42,6 +42,8 @@ extension MediaBrowserActions on MediaBrowserState {
     onDownload: () => downloadMedia(context, _selectedFiles),
     onExport: () => _export(context),
     onImport: () => _import(context),
+    onMoveToPod: () => _moveToPod(context),
+    onMoveToDevice: () => _moveToDevice(context),
     onIdentifyPeople: () => _identifyPeople(context, _selectedFiles),
     onTagPhotos: () => _tagPhotos(context, _selectedFiles),
     onToggleFavourite: () => _toggleFavourite(context, _selectedFiles),
@@ -78,8 +80,28 @@ extension MediaBrowserActions on MediaBrowserState {
   Future<void> _share(BuildContext context, [List<MediaItem>? items]) async {
     if (await _needsPod(context, 'share photos and videos')) return;
     if (!context.mounted) return;
+    final chosen = items ?? _selectedItems;
+
+    // Only what is in the Pod can be shared from it.
+
+    final onDevice = chosen.where((item) => item.isOnDevice).toList();
+    if (onDevice.isNotEmpty) {
+      final move = await showConfirmDialog(
+        context,
+        title: 'Move to your Pod to share',
+        message:
+            '${onDevice.length == 1 ? '"${onDevice.first.name}" is' : '${onDevice.length} of these are'} '
+            'kept on this device, and only what is in your Pod can be '
+            'shared. Move ${onDevice.length == 1 ? 'it' : 'them'} into your '
+            'Pod, then share again.',
+        confirmLabel: 'Move to Pod',
+        destructive: false,
+      );
+      if (move && context.mounted) await _moveToPod(context, onDevice);
+      return;
+    }
     final shared = context.read<SharedWithMe>();
-    await showShareDialog(context, items ?? _selectedItems);
+    await showShareDialog(context, chosen);
     await shared.load(force: true);
   }
 
@@ -316,10 +338,35 @@ extension MediaBrowserActions on MediaBrowserState {
     required String doing,
     required String shownIn,
   }) async {
+    // The analysers look only at what is in the Pod, so without a login
+    // there is nothing they can be asked about.
+
+    if (await _needsPod(context, 'find people and tags')) return;
+    if (!context.mounted) return;
+
     final photos = [
       for (final item in items)
-        if (item.isPhoto && !item.isShared) item,
+        if (item.isPhoto && !item.isShared && !item.isOnDevice) item,
     ];
+    final onDevice = [
+      for (final item in items)
+        if (item.isPhoto && item.isOnDevice) item,
+    ];
+    if (photos.isEmpty && onDevice.isNotEmpty) {
+      final move = await showConfirmDialog(
+        context,
+        title: 'Move to your Pod first',
+        message:
+            '$what only in the photos in your Pod, and '
+            '${onDevice.length == 1 ? 'this one is' : 'these are'} kept on '
+            'this device. Move ${onDevice.length == 1 ? 'it' : 'them'} into '
+            'your Pod, then ask again.',
+        confirmLabel: 'Move to Pod',
+        destructive: false,
+      );
+      if (move && context.mounted) await _moveToPod(context, onDevice);
+      return;
+    }
     if (photos.isEmpty) {
       await showErrorDialog(
         context,
@@ -330,7 +377,7 @@ extension MediaBrowserActions on MediaBrowserState {
     }
     final backend = await chosenAnalyser(context);
     if (backend == null || !context.mounted) return;
-    if (!_loggedOut && !await _ensureSecurityKey(context)) return;
+    if (!await _ensureSecurityKey(context)) return;
     if (!context.mounted) return;
 
     unawaited(section.analyse(photos, backend: backend));
@@ -375,9 +422,9 @@ extension MediaBrowserActions on MediaBrowserState {
   /// Whether nobody is logged in, in which case [what] cannot be done yet,
   /// and the user is offered the chance to log in.
   ///
-  /// Photos and videos are kept in the user's Pod, so without a login there
-  /// is nowhere to put them. Logging in replaces the whole app frame, and
-  /// the Library opens on the Pod, where the photos can be dropped again.
+  /// Sharing, and the analysers, work only on what is in the user's Pod, so
+  /// they need a login. Logging in replaces the whole app frame, and the
+  /// Library opens on the Pod, with what is on this device beside it.
 
   Future<bool> _needsPod(BuildContext context, String what) async {
     if (!_loggedOut) return false;
@@ -386,8 +433,9 @@ extension MediaBrowserActions on MediaBrowserState {
       builder: (context) => AlertDialog(
         title: Text('Log in to $what'),
         content: const Text(
-          'PhotoPod keeps your photos and videos private in your own Pod. '
-          'Log in to your Pod, then add them to your album.',
+          'PhotoPod keeps your photos and videos private in your own Pod, '
+          'where they can be shared and analysed. Log in to your Pod to '
+          'carry on.',
         ),
         actions: [
           TextButton(
@@ -407,6 +455,15 @@ extension MediaBrowserActions on MediaBrowserState {
     }
     return true;
   }
+
+  /// Whether there is nowhere to keep photos and videos, in which case [what]
+  /// cannot be done yet, and the user is offered the chance to log in.
+  ///
+  /// Without a login they are kept on this device, so this asks for a login
+  /// only where there is no folder to keep them in, as in a browser.
+
+  Future<bool> _needsSomewhere(BuildContext context, String what) async =>
+      !DeviceStore.isSupported && await _needsPod(context, what);
 
   /// Run [action], reporting anything that goes wrong in a dialogue.
 

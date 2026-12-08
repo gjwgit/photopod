@@ -29,8 +29,12 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import 'package:solidpod/solidpod.dart' show isUserLoggedIn;
+
 import 'package:photopod/models/catalog_entry.dart';
+import 'package:photopod/models/media_item.dart' show isDevicePath;
 import 'package:photopod/models/photo_metadata.dart';
+import 'package:photopod/services/device_store.dart';
 import 'package:photopod/services/encrypted_json_file.dart';
 import 'package:photopod/services/media_names.dart';
 import 'package:photopod/services/pod_keys.dart';
@@ -125,6 +129,12 @@ class MediaCatalog {
   static String? _loadedFrom;
   static Future<void>? _loading;
 
+  // Whether the entries for the photos kept on this device have been read
+  // from the catalog kept beside them. See [DeviceStore].
+
+  static bool _deviceLoaded = false;
+  static Future<void>? _deviceLoading;
+
   // Writes are chained, as for the favourites, so two quick changes cannot
   // race and leave the Pod holding the older catalog.
 
@@ -172,6 +182,7 @@ class MediaCatalog {
   /// folder.
 
   static Future<bool> needsKey() async =>
+      await isUserLoggedIn() &&
       !PodKeys.isPrimed &&
       _loadedFrom != await _file.url() &&
       (await _file.exists() || await _legacy.exists());
@@ -183,8 +194,32 @@ class MediaCatalog {
   /// next call once the key has been entered, and every file shows under its
   /// stored name meanwhile.
 
+  ///
+  /// The entries for the photos kept on this device are read from the
+  /// catalog kept beside them, logged in or not, and are never written to
+  /// the Pod: each change goes to the catalog of wherever its photo is.
+
   static Future<void> ensureLoaded() async {
-    final url = await _file.url();
+    if (!_deviceLoaded) {
+      final loading = _deviceLoading ??= _loadDevice();
+      try {
+        await loading;
+      } finally {
+        if (identical(_deviceLoading, loading)) _deviceLoading = null;
+      }
+    }
+
+    // Without a login there is no catalog in a Pod, and whatever was read
+    // from one before logging out belongs to it alone.
+
+    final url = await _podUrl();
+    if (url == null) {
+      if (_loadedFrom != null) {
+        _entries.removeWhere((_, entry) => !isDevicePath(entry.path));
+        _loadedFrom = null;
+      }
+      return;
+    }
     if (_loadedFrom == url) return;
 
     final loading = _loading ??= _load(url);
@@ -526,16 +561,28 @@ class MediaCatalog {
       // the change.
 
       await ensureLoaded();
-      if (_loadedFrom != await _file.url()) {
-        throw SecurityKeyNeeded(catalogFileName);
-      }
 
       final updated = Map<String, CatalogEntry>.from(_entries);
       edit(updated);
-      final text = encodeCatalog(updated);
-      if (text == encodeCatalog(_entries)) return;
 
-      await _store(text);
+      // Each half goes back where it came from: the entries for photos on
+      // this device to the catalog beside them, the rest to the Pod.
+
+      final device = encodeCatalog(_part(updated, onDevice: true));
+      final pod = encodeCatalog(_part(updated, onDevice: false));
+      final podChanged = pod != encodeCatalog(_part(_entries, onDevice: false));
+      final deviceChanged =
+          device != encodeCatalog(_part(_entries, onDevice: true));
+      if (!podChanged && !deviceChanged) return;
+
+      if (podChanged) {
+        final url = await _podUrl();
+        if (url == null || _loadedFrom != url) {
+          throw SecurityKeyNeeded(catalogFileName);
+        }
+        await _store(pod);
+      }
+      if (deviceChanged) await _storeDevice(device);
       _entries
         ..clear()
         ..addAll(updated);
@@ -547,6 +594,45 @@ class MediaCatalog {
 
     _writes = write.then((_) {}, onError: (_) {});
     return write;
+  }
+
+  // The entries in [entries] for photos kept on this device, or with
+  // [onDevice] false, for photos in the Pod.
+
+  static Map<String, CatalogEntry> _part(
+    Map<String, CatalogEntry> entries, {
+    required bool onDevice,
+  }) => {
+    for (final entry in entries.entries)
+      if (isDevicePath(entry.value.path) == onDevice) entry.key: entry.value,
+  };
+
+  // The URL of the catalog in the Pod, or null when nobody is logged in.
+
+  static Future<String?> _podUrl() async =>
+      await isUserLoggedIn() ? _file.url() : null;
+
+  static Future<void> _storeDevice(String text) async {
+    try {
+      await DeviceStore.writeJson(catalogFileName, text);
+    } on Object catch (e) {
+      throw PodMediaException(
+        'The catalog on this device could not be saved: $e',
+      );
+    }
+  }
+
+  static Future<void> _loadDevice() async {
+    try {
+      final content = await DeviceStore.readJson(catalogFileName);
+      final loaded = content == null
+          ? const <String, CatalogEntry>{}
+          : _part(decodeCatalog(content), onDevice: true);
+      _entries.addAll(loaded);
+    } on Object catch (e) {
+      debugPrint('PhotoPod: could not read the catalog on this device: $e');
+    }
+    _deviceLoaded = true;
   }
 
   static Future<void> _store(String text) async {
@@ -573,8 +659,8 @@ class MediaCatalog {
       if (loaded.isNotEmpty) await _store(encodeCatalog(loaded));
     }
     _entries
-      ..clear()
-      ..addAll(loaded);
+      ..removeWhere((_, entry) => !isDevicePath(entry.path))
+      ..addAll(_part(loaded, onDevice: false));
     _loadedFrom = url;
   }
 }

@@ -248,7 +248,9 @@ extension MediaBrowserAlbums on MediaBrowserState {
       context,
       albumName: album,
       albumFileUrl: fileUrl,
-      itemCount: items.where((item) => !item.isShared).length,
+      itemCount: items
+          .where((item) => !item.isShared && !item.isOnDevice)
+          .length,
     );
     if (!context.mounted) return;
 

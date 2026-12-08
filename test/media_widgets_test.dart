@@ -65,6 +65,8 @@ MediaActions _actions({
   VoidCallback? onRename,
   VoidCallback? onRefresh,
   void Function(ShareRoute, Rect?)? onShareCopy,
+  VoidCallback? onMoveToPod,
+  VoidCallback? onMoveToDevice,
 }) => MediaActions(
   onAddFiles: () {},
   onDelete: onDelete ?? () {},
@@ -78,6 +80,8 @@ MediaActions _actions({
   onDownload: () {},
   onExport: () {},
   onImport: () {},
+  onMoveToPod: onMoveToPod ?? () {},
+  onMoveToDevice: onMoveToDevice ?? () {},
   onIdentifyPeople: () {},
   onTagPhotos: () {},
   onToggleFavourite: onToggleFavourite ?? () {},
@@ -309,6 +313,10 @@ void main() {
       bool hasShared = false,
       bool multiSelect = false,
       List<ShareRoute> shareRoutes = const [],
+      int onDeviceCount = 0,
+      int inPodCount = 0,
+      int deviceTotal = 0,
+      bool canKeepOnDevice = false,
     }) => _wrap(
       MediaToolbar(
         section: section,
@@ -322,6 +330,10 @@ void main() {
         hasShared: hasShared,
         multiSelect: multiSelect,
         shareRoutes: shareRoutes,
+        onDeviceCount: onDeviceCount,
+        inPodCount: inPodCount,
+        deviceTotal: deviceTotal,
+        canKeepOnDevice: canKeepOnDevice,
       ),
     );
 
@@ -538,6 +550,65 @@ void main() {
       expect(done, ['Duplicate', 'Rename', 'Get Info', 'Refresh']);
     });
 
+    testWidgets('offers to move what is on this device into the Pod', (
+      tester,
+    ) async {
+      var moved = 0;
+      await tester.pumpWidget(
+        toolbar(
+          section: LibrarySection.library,
+          selectionCount: 2,
+          fileCount: 2,
+          onDeviceCount: 1,
+          inPodCount: 1,
+          actions: _actions(onMoveToPod: () => moved++),
+        ),
+      );
+
+      await openMore(tester);
+      expect(find.text('Move to Pod'), findsOneWidget);
+
+      // Without a folder on this device to keep them in, nothing in the Pod
+      // can be moved out of it.
+
+      expect(find.text('Move to this device'), findsNothing);
+      await tester.tap(find.text('Move to Pod'));
+      await tester.pumpAndSettle();
+      expect(moved, 1);
+    });
+
+    testWidgets('offers to move everything on this device with nothing '
+        'selected', (tester) async {
+      await tester.pumpWidget(
+        toolbar(section: LibrarySection.library, deviceTotal: 3),
+      );
+
+      await openMore(tester);
+      expect(find.text('Move all to Pod'), findsOneWidget);
+    });
+
+    testWidgets('offers to move what is in the Pod to this device', (
+      tester,
+    ) async {
+      var moved = 0;
+      await tester.pumpWidget(
+        toolbar(
+          section: LibrarySection.library,
+          selectionCount: 1,
+          fileCount: 1,
+          inPodCount: 1,
+          canKeepOnDevice: true,
+          actions: _actions(onMoveToDevice: () => moved++),
+        ),
+      );
+
+      await openMore(tester);
+      expect(find.text('Move to Pod'), findsNothing);
+      await tester.tap(find.text('Move to this device'));
+      await tester.pumpAndSettle();
+      expect(moved, 1);
+    });
+
     testWidgets('the heart offers to remove when everything is a favourite', (
       tester,
     ) async {
@@ -687,6 +758,8 @@ void main() {
             onDownload: () {},
             onExport: () {},
             onImport: () {},
+            onMoveToPod: () {},
+            onMoveToDevice: () {},
             onIdentifyPeople: () {},
             onTagPhotos: () {},
             onToggleFavourite: () {},

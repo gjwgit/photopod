@@ -80,7 +80,7 @@ extension MediaBrowserUpload on MediaBrowserState {
   /// stored under a random name of its own.
 
   Future<void> _addFiles(BuildContext context) async {
-    if (await _needsPod(context, 'add photos and videos')) return;
+    if (await _needsSomewhere(context, 'add photos and videos')) return;
     if (!context.mounted) return;
 
     final List<PlatformFile> picked;
@@ -117,7 +117,7 @@ extension MediaBrowserUpload on MediaBrowserState {
 
   Future<void> _dropFiles(BuildContext context, List<DropItem> dropped) async {
     if (dropped.isEmpty) return;
-    if (await _needsPod(context, 'add photos and videos')) return;
+    if (await _needsSomewhere(context, 'add photos and videos')) return;
     if (!context.mounted) return;
 
     final folders = dropped.whereType<DropItemDirectory>().toList();
@@ -184,12 +184,19 @@ extension MediaBrowserUpload on MediaBrowserState {
   /// [showDuplicateDialog]. The progress spinner is taken down while they
   /// decide, and put up again for the rest of the files.
 
-  Future<void> _upload(BuildContext context, List<_Upload> files) async {
-    // Everything is written encrypted, so the security key has to be in hand
-    // before the first file goes up rather than part way through the batch.
+  ///
+  /// Without a login the files are kept on this device instead, where they
+  /// can be moved into a Pod later; see [DeviceStore].
 
-    if (!await _ensureSecurityKey(context)) return;
+  Future<void> _upload(BuildContext context, List<_Upload> files) async {
+    // Everything put into the Pod is written encrypted, so the security key
+    // has to be in hand before the first file goes up rather than part way
+    // through the batch.
+
+    final onDevice = _loggedOut;
+    if (!onDevice && !await _ensureSecurityKey(context)) return;
     if (!context.mounted) return;
+    final where = onDevice ? 'this device' : 'your Pod';
 
     final favourites = context.read<Favourites>();
     final albums = context.read<Albums>();
@@ -208,12 +215,12 @@ extension MediaBrowserUpload on MediaBrowserState {
     // How far a batch has got, and whether the user has asked it to stop,
     // which matters most for an Import of a whole folder.
 
-    final progress = ValueNotifier('Adding to your Pod...');
+    final progress = ValueNotifier('Adding to $where...');
     var cancelled = false;
     void cancel() => cancelled = true;
 
     Future<void> store(_Prepared file) async {
-      await _store(file);
+      await _store(file, onDevice: onDevice);
       if (file.name != file.upload.name) renamed[file.upload.name] = file.name;
       added++;
     }
@@ -243,14 +250,14 @@ extension MediaBrowserUpload on MediaBrowserState {
 
       final found = await showWorking<_Duplicate?>(
         context,
-        'Adding to your Pod...',
+        'Adding to $where...',
         progress: progress,
         onCancel: files.length > 1 ? cancel : null,
         () async {
           while (next < files.length && !cancelled) {
             if (files.length > 1) {
               progress.value =
-                  'Adding ${next + 1} of ${files.length} to your Pod...';
+                  'Adding ${next + 1} of ${files.length} to $where...';
             }
             final upload = files[next++];
             try {
@@ -304,7 +311,7 @@ extension MediaBrowserUpload on MediaBrowserState {
           context,
           answer.choice == DuplicateChoice.merge
               ? 'Merging...'
-              : 'Adding to your Pod...',
+              : 'Adding to $where...',
           () => settle(found.file, found.inPod, answer.choice),
         );
       } on Object catch (e) {
@@ -323,7 +330,7 @@ extension MediaBrowserUpload on MediaBrowserState {
 
     if (merged > 0 || skipped > 0) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text(_duplicatesReport(merged, skipped))),
+        SnackBar(content: Text(_duplicatesReport(merged, skipped, where))),
       );
     }
 
@@ -358,11 +365,10 @@ extension MediaBrowserUpload on MediaBrowserState {
   // A sentence on how many duplicates were [merged] into the photos already
   // in the Pod, and how many were [skipped].
 
-  static String _duplicatesReport(int merged, int skipped) {
+  static String _duplicatesReport(int merged, int skipped, String where) {
     String count(int n) => n == 1 ? 'One duplicate was' : '$n duplicates were';
     return [
-      if (merged > 0)
-        '${count(merged)} merged into what is already in your Pod.',
+      if (merged > 0) '${count(merged)} merged into what is already on $where.',
       if (skipped > 0) '${count(skipped)} not added.',
     ].join(' ');
   }
@@ -391,10 +397,13 @@ extension MediaBrowserUpload on MediaBrowserState {
     );
   }
 
-  // Put [file] into the store under a fresh random name.
+  // Put [file] into the store under a fresh random name: the one in the Pod,
+  // or with [onDevice], the one on this device.
 
-  static Future<void> _store(_Prepared file) async {
-    final path = await MediaStore.newPath(file.name);
+  static Future<void> _store(_Prepared file, {required bool onDevice}) async {
+    final path = onDevice
+        ? DeviceStore.newPath(file.name)
+        : await MediaStore.newPath(file.name);
 
     // The catalog entry goes first: one whose file never arrives is never
     // matched, while a file without its name would show under the random
@@ -408,11 +417,15 @@ extension MediaBrowserUpload on MediaBrowserState {
       metadata: file.renditions.photo?.metadata,
       hash: file.hash,
     );
-    await PodMediaService.writeMedia(
-      path: path,
-      bytes: file.bytes,
-      name: file.name,
-    );
+    if (onDevice) {
+      await DeviceStore.write(path, file.bytes);
+    } else {
+      await PodMediaService.writeMedia(
+        path: path,
+        bytes: file.bytes,
+        name: file.name,
+      );
+    }
     await _saveRenditions(path, file.name, file.renditions);
   }
 
@@ -456,7 +469,7 @@ extension MediaBrowserUpload on MediaBrowserState {
   }
 
   // Store [renditions] beside the file just added at [path]. The file is
-  // already safely on the Pod, so a failure here is only logged.
+  // already safely stored, so a failure here is only logged.
 
   static Future<void> _saveRenditions(
     String path,

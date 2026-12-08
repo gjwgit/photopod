@@ -28,6 +28,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:photopod/constants/app.dart' show isTouchPlatform;
 import 'package:photopod/models/media_item.dart';
+import 'package:photopod/services/device_store.dart' show DeviceStore;
 import 'package:photopod/services/shared_with_me.dart' show webIdLabel;
 import 'package:photopod/widgets/media_thumbnail.dart';
 
@@ -262,6 +263,11 @@ class _MediaTileState extends State<MediaTile> {
             // Something shared with the user always says so, beside the
             // heart, so that it is never mistaken for one of the user's own
             // photos, and so does a photo the user has shared.
+            // A photo kept on this device, among those in the Pod, says so,
+            // since it cannot be shared or analysed until it is moved.
+            if (item.isOnDevice && DeviceStore.besidePod)
+              const Positioned(left: 0, bottom: 0, child: DeviceBadge()),
+
             if (!item.isFolder &&
                 (item.isShared ||
                     widget.sharedOut ||
@@ -417,6 +423,43 @@ class SharedBadge extends StatelessWidget {
           size: size,
           color: Colors.white,
           shadows: const [Shadow(blurRadius: 4, color: Colors.black54)],
+        ),
+      ),
+    ),
+  );
+}
+
+/// The mark on a photo or video kept on this device rather than in the Pod.
+
+class DeviceBadge extends StatelessWidget {
+  const DeviceBadge({super.key, this.size = 18, this.colour = Colors.white});
+
+  /// How big the icon is drawn.
+
+  final double size;
+
+  /// The colour of the icon, white with a shadow to stand out on a photo.
+
+  final Color colour;
+
+  static const String label =
+      'Kept on this device only. Move it to your Pod to share it or have it '
+      'analysed.';
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: label,
+    child: Tooltip(
+      message: label,
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Icon(
+          Icons.smartphone,
+          size: size,
+          color: colour,
+          shadows: colour == Colors.white
+              ? const [Shadow(blurRadius: 4, color: Colors.black54)]
+              : null,
         ),
       ),
     ),

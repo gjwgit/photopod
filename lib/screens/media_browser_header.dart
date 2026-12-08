@@ -47,6 +47,12 @@ extension MediaBrowserHeader on MediaBrowserState {
       hasShared: _selectedItems.any((item) => item.isShared),
       multiSelect: _multiSelect,
       shareRoutes: shareRoutesFor(files),
+      onDeviceCount: files.where((item) => item.isOnDevice).length,
+      inPodCount: files
+          .where((item) => !item.isOnDevice && !item.isShared)
+          .length,
+      deviceTotal: context.read<MediaIndex>().onDevice.length,
+      canKeepOnDevice: DeviceStore.isSupported && !_loggedOut,
     );
 
     return LayoutBuilder(

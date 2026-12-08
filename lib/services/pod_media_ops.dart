@@ -27,6 +27,7 @@ import 'package:solidpod/solidpod.dart';
 
 import 'package:photopod/constants/media.dart';
 import 'package:photopod/models/media_item.dart';
+import 'package:photopod/services/device_store.dart';
 import 'package:photopod/services/media_catalog.dart';
 import 'package:photopod/services/media_envelope.dart';
 import 'package:photopod/services/media_names.dart';
@@ -98,6 +99,12 @@ class PodMediaOps {
     MediaItem item,
     String newName,
   ) async {
+    // A photo kept on this device has its name in the catalog alone.
+
+    if (item.isOnDevice) {
+      await MediaCatalog.set(item.path, newName);
+      return const {};
+    }
     if (item.isFolder) {
       if (!isRandomFolderName(item.rawName)) {
         return PodMediaMoves.moveFolder(item, name: newName);
@@ -141,6 +148,26 @@ class PodMediaOps {
       name: MediaCatalog.nameOf(path) ?? displayNameOf(stored),
       overwrite: true,
     );
+  }
+
+  /// Delete [items], all kept on this device, returning what went wrong,
+  /// keyed by item. Their renditions and catalog entries go with them.
+
+  static Future<Map<MediaItem, String>> deleteFromDevice(
+    List<MediaItem> items,
+  ) async {
+    final failed = <MediaItem, String>{};
+    for (final item in items) {
+      try {
+        await DeviceStore.delete(item.path);
+      } on Object catch (e) {
+        failed[item] = '$e';
+      }
+    }
+    final gone = items.where((item) => !failed.containsKey(item)).toList();
+    await MediaRenditions.forget(gone);
+    await MediaCatalog.forget(gone.map((item) => item.path));
+    return failed;
   }
 
   /// Delete [items], which all sit in [parentPodPath]. Folders are removed
@@ -218,8 +245,18 @@ class PodMediaOps {
   // arrives is never matched, while a file written without its name would
   // show up under the random one.
 
+  //
+  // A copy of a photo kept on this device is kept on this device too.
+
   static Future<String> _copyFile(MediaItem item, String name) async {
     final bytes = await PodMediaService.readBytes(item);
+    if (item.isOnDevice) {
+      final path = DeviceStore.newPath(name);
+      await MediaCatalog.set(path, name, taken: item.taken, from: item.path);
+      await DeviceStore.write(path, bytes);
+      await MediaRenditions.copy(item.path, path);
+      return path;
+    }
     final path = await MediaStore.newPath(name);
     await MediaCatalog.set(path, name, taken: item.taken, from: item.path);
     await PodMediaService.writeMedia(path: path, bytes: bytes, name: name);

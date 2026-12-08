@@ -63,11 +63,13 @@ List<(String, String)> podDetails(MediaItem item, Albums albums) {
     ('Modified', formatDateTime(item.modified)),
     (
       'Storage',
-      item.isEncrypted
+      item.isOnDevice
+          ? 'Kept on this device only, in PhotoPod\'s own folder'
+          : item.isEncrypted
           ? 'Encrypted with your security key'
           : 'Plain, unencrypted resource',
     ),
-    ('Address', item.url),
+    if (!item.isOnDevice) ('Address', item.url),
   ];
 }
 

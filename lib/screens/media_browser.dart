@@ -62,6 +62,8 @@ import 'package:photopod/screens/people_view.dart';
 import 'package:photopod/screens/tags_view.dart';
 import 'package:photopod/services/album_sharing.dart';
 import 'package:photopod/services/analyser_section.dart';
+import 'package:photopod/services/device_moves.dart';
+import 'package:photopod/services/device_store.dart';
 import 'package:photopod/services/media_backup.dart';
 import 'package:photopod/services/media_catalog.dart';
 import 'package:photopod/services/media_duplicates.dart';
@@ -96,6 +98,7 @@ part 'media_browser_albums.dart';
 part 'media_browser_backup.dart';
 part 'media_browser_body.dart';
 part 'media_browser_delete.dart';
+part 'media_browser_device.dart';
 part 'media_browser_drop.dart';
 part 'media_browser_header.dart';
 part 'media_browser_transfers.dart';
@@ -207,6 +210,13 @@ class MediaBrowserState extends State<MediaBrowser> {
         _root = root;
       });
       await reload();
+
+      // What was added on this device before logging in can now go into
+      // the Pod, if the user would like it to.
+
+      if (mounted && widget.section == LibrarySection.library) {
+        await _offerMoveToPod(context);
+      }
 
       // Anything an earlier build stored under the name the user gave it,
       // or filed in a folder, is moved into the store, once, as soon as the

@@ -156,7 +156,11 @@ class _InfoDialogState extends State<_InfoDialog> {
               const Gap(20),
               ...infoSection(
                 context,
-                item.isShared ? 'Shared with you' : 'On your Pod',
+                item.isShared
+                    ? 'Shared with you'
+                    : item.isOnDevice
+                    ? 'On this device'
+                    : 'On your Pod',
                 podDetails(widget.item, context.read<Albums>()),
               ),
               if (_labellable) ..._buildLabels(context),

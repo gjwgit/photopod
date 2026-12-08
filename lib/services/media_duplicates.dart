@@ -31,6 +31,7 @@ import 'package:solidpod/solidpod.dart' show getFileUrl;
 import 'package:photopod/constants/media.dart';
 import 'package:photopod/models/catalog_entry.dart';
 import 'package:photopod/models/media_item.dart';
+import 'package:photopod/services/device_store.dart';
 import 'package:photopod/services/media_catalog.dart';
 import 'package:photopod/services/pod_media_service.dart';
 
@@ -185,6 +186,7 @@ class MediaDuplicates {
 
   static Future<MediaItem> itemFor(CatalogEntry entry) async {
     final path = entry.path;
+    if (isDevicePath(path)) return DeviceStore.itemAt(path);
     final stored = _storedNameOf(path);
     return MediaItem(
       name: entry.name ?? displayNameOf(stored),
@@ -199,6 +201,7 @@ class MediaDuplicates {
 
   static Future<bool> _exists(String path) async {
     try {
+      if (isDevicePath(path)) return await DeviceStore.exists(path);
       return await PodMediaService.fileExists(await getFileUrl(path));
     } on Object catch (e) {
       debugPrint('PhotoPod: could not tell whether $path is there: $e');

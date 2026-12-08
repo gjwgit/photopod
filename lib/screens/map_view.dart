@@ -247,7 +247,7 @@ class _MapViewState extends State<MapView> {
         final metadata = results[i];
         if (metadata == null) continue;
         final photo = batch[i];
-        if (!photo.isShared && !index.isLoggedOut) {
+        if (!photo.isShared) {
           learnt[photo.path] = metadata;
         }
         if (metadata.hasLocation) located[photo] = metadata;

@@ -33,6 +33,7 @@ import 'package:solidpod/solidpod.dart';
 
 import 'package:photopod/models/media_item.dart';
 import 'package:photopod/models/photo_metadata.dart';
+import 'package:photopod/services/device_store.dart';
 import 'package:photopod/services/media_names.dart';
 import 'package:photopod/services/pod_media_service.dart';
 import 'package:photopod/services/pod_write.dart';
@@ -207,7 +208,7 @@ class MediaRenditions {
     if (item.isShared) return;
     _queue = _queue.then((_) async {
       try {
-        if (!await KeyManager.hasSecurityKey()) return;
+        if (!item.isOnDevice && !await KeyManager.hasSecurityKey()) return;
         await savePhoto(item.path, renditions);
       } on Object catch (e) {
         debugPrint('PhotoPod: could not store renditions of ${item.path}: $e');
@@ -224,6 +225,9 @@ class MediaRenditions {
   /// is allowed to fail the copy itself.
 
   static Future<void> copy(String fromPath, String toPath) async {
+    if (isDevicePath(fromPath) || isDevicePath(toPath)) {
+      return _copyAcross(fromPath, toPath);
+    }
     final suffix = RenditionLevel.small.suffix;
     final from = await _pathFor(fromPath, suffix);
     if (from != null && from == await _pathFor(toPath, suffix)) return;
@@ -258,6 +262,10 @@ class MediaRenditions {
     final folders = <String>[];
     for (final item in items) {
       if (item.isShared) continue;
+      if (item.isOnDevice) {
+        await _forgetOnDevice(item.path);
+        continue;
+      }
       if (item.isFolder) {
         folders.add('${item.path}/');
       } else {
@@ -407,6 +415,15 @@ class MediaRenditions {
     String itemPath,
     RenditionLevel? level,
   ) async {
+    if (isDevicePath(itemPath)) {
+      if (level == null) return null;
+      try {
+        return await DeviceStore.readJson(_onDevice(itemPath, level));
+      } on Object catch (e) {
+        debugPrint('PhotoPod: could not read a rendition of $itemPath: $e');
+        return null;
+      }
+    }
     final suffix = level?.suffix ?? _legacySuffix;
     final path = await _pathFor(itemPath, suffix);
     if (path == null) return null;
@@ -430,6 +447,9 @@ class MediaRenditions {
     RenditionLevel level,
     String content,
   ) async {
+    if (isDevicePath(itemPath)) {
+      return DeviceStore.writeJson(_onDevice(itemPath, level), content);
+    }
     final path = await _pathFor(itemPath, level.suffix);
     if (path == null) return;
 
@@ -454,6 +474,39 @@ class MediaRenditions {
   // two writes that each found the folder without a key would each make one,
   // and whatever the first had encrypted could not be read once the second
   // key replaced it.
+
+  // The renditions of a photo or video kept on this device are kept beside
+  // it, in a folder of their own, unencrypted, as the photo itself is.
+
+  static String _onDevice(String itemPath, RenditionLevel level) {
+    final stored = itemPath.substring(itemPath.lastIndexOf('/') + 1);
+    return '$thumbnailsFolderName/$stored.${level.name}';
+  }
+
+  static Future<void> _forgetOnDevice(String itemPath) async {
+    for (final level in RenditionLevel.values) {
+      try {
+        await DeviceFiles.delete(_onDevice(itemPath, level));
+      } on Object catch (e) {
+        debugPrint('PhotoPod: could not remove a rendition of $itemPath: $e');
+      }
+    }
+  }
+
+  // Copy the renditions of the item at [fromPath] to [toPath] where either
+  // is kept on this device, as when a photo moves into the Pod or out of
+  // it. Like [copy], this never fails the move it is part of.
+
+  static Future<void> _copyAcross(String fromPath, String toPath) async {
+    try {
+      for (final level in RenditionLevel.values) {
+        final content = await _readPath(fromPath, level);
+        if (content != null) await _write(toPath, level, content);
+      }
+    } on Object catch (e) {
+      debugPrint('PhotoPod: could not copy the renditions of $fromPath: $e');
+    }
+  }
 
   static Future<String> _ensureFolder() async {
     final root = await PodMediaService.rootPath();

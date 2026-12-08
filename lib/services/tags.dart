@@ -262,6 +262,15 @@ class PhotoTags extends AnalyserSection {
   }
 
   @override
+  void movePhotos(Map<String, String> moves) {
+    _photos = {
+      for (final entry in _photos.entries)
+        moves[entry.key] ?? entry.key: entry.value,
+    };
+    _catalogued = {for (final path in _catalogued) moves[path] ?? path};
+  }
+
+  @override
   TeePodService get teePodService => TeePodService.tags;
 
   @override

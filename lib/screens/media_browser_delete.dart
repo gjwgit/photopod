@@ -37,7 +37,7 @@ extension MediaBrowserDelete on MediaBrowserState {
   Future<void> _delete(BuildContext context, [List<MediaItem>? chosen]) async {
     final items = chosen ?? _selectedItems;
     if (items.isEmpty) return;
-    if (await _needsPod(context, 'delete photos and videos')) return;
+    if (await _needsSomewhere(context, 'delete photos and videos')) return;
     if (!context.mounted) return;
 
     // What someone else shared with the user is theirs, not the user's, so
@@ -47,6 +47,11 @@ extension MediaBrowserDelete on MediaBrowserState {
     final shared = items.where((item) => item.isShared).toList();
 
     final folders = own.where((item) => item.isFolder).length;
+    final from = own.every((item) => item.isOnDevice)
+        ? 'this device'
+        : own.any((item) => item.isOnDevice)
+        ? 'your Pod and this device'
+        : 'your Pod';
     final single = items.length == 1;
     final subject = single ? '"${items.first.name}"' : '${items.length} items';
     final nested = folders == 0
@@ -58,7 +63,7 @@ extension MediaBrowserDelete on MediaBrowserState {
     final String message;
     if (shared.isEmpty) {
       message =
-          '$subject will be removed from your Pod.$nested '
+          '$subject will be removed from $from.$nested '
           'This cannot be undone.';
     } else if (own.isEmpty) {
       message =
@@ -69,7 +74,7 @@ extension MediaBrowserDelete on MediaBrowserState {
           'share ${single ? 'it' : 'them'} with you again.';
     } else {
       message =
-          '${own.length} of them will be removed from your Pod.$nested '
+          '${own.length} of them will be removed from $from.$nested '
           'This cannot be undone.\n\n'
           '${shared.length == 1 ? 'One was' : '${shared.length} were'} '
           'shared with you by someone else, and will no longer be shared '
@@ -150,12 +155,17 @@ extension MediaBrowserDelete on MediaBrowserState {
   // is decided from them.
 
   Future<Map<MediaItem, String>> _deleteByFolder(List<MediaItem> items) async {
+    // What is kept on this device is simply removed from it.
+
+    final failed = await PodMediaOps.deleteFromDevice(
+      items.where((item) => item.isOnDevice).toList(),
+    );
+
     final byFolder = <String, List<MediaItem>>{};
-    for (final item in items) {
+    for (final item in items.where((item) => !item.isOnDevice)) {
       byFolder.putIfAbsent(item.parentPath, () => <MediaItem>[]).add(item);
     }
 
-    final failed = <MediaItem, String>{};
     for (final entry in byFolder.entries) {
       try {
         final result = await PodMediaOps.deleteAll(entry.key, entry.value);

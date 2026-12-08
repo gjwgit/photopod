@@ -181,6 +181,24 @@ class _AnalyserSectionViewState<T extends AnalyserSection, C>
     final section = context.watch<T>();
     final content = widget.contentOf(section, index.photos);
 
+    // The analysers look only at what is in a Pod, so without a login there
+    // is nothing for them to have found.
+
+    if (index.isLoggedOut) {
+      return analyserMessage(
+        context,
+        Icons.cloud_outlined,
+        'Log in to your Pod to find ${widget.lookingFor}',
+        'The people in your photos, and what they show, are found by an '
+            'analyser, which looks only at the photos in your Pod. Your '
+            'photos on this device stay on this device. Log in to your Pod, '
+            'and move into it the photos you would like looked at.\n\n'
+            'The people and tags already found in a photo moved to this '
+            'device stay with it, in Get Info and in the filter, and show '
+            'here again once you log in.',
+      );
+    }
+
     return Column(
       children: [
         _buildStatusBar(context, index, section, content),

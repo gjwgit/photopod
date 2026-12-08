@@ -31,6 +31,7 @@ import 'package:flutter/foundation.dart';
 import 'package:solidpod/solidpod.dart' show isUserLoggedIn;
 
 import 'package:photopod/models/media_item.dart';
+import 'package:photopod/services/device_store.dart';
 import 'package:photopod/services/encrypted_json_file.dart';
 import 'package:photopod/services/pod_keys.dart';
 
@@ -88,6 +89,10 @@ Set<String> decodeFavourites(String text) {
 /// being read on another machine, where the absolute URL's host may differ.
 /// A path that no longer resolves to anything is simply never matched, so a
 /// file deleted outside PhotoPod leaves no visible trace.
+///
+/// The hearts on photos kept on this device rather than in a Pod are kept on
+/// this device too, beside them, logged in or not; see [DeviceStore]. Those
+/// on the photos in the Pod are kept in the Pod.
 
 class Favourites extends ChangeNotifier {
   final Set<String> _paths = <String>{};
@@ -100,8 +105,8 @@ class Favourites extends ChangeNotifier {
 
   bool _fromPod = false;
 
-  // Whether nobody is logged in, so the hearts are kept in memory only:
-  // there is no Pod to write them to.
+  // Whether nobody is logged in, so the hearts are those on this device
+  // alone: there is no Pod to read or write.
 
   bool _loggedOut = false;
 
@@ -147,14 +152,22 @@ class Favourites extends ChangeNotifier {
   Future<void> load() async {
     try {
       _loggedOut = !await isUserLoggedIn();
+      final onDevice = await _readDevice();
       if (_loggedOut) {
-        _paths.clear();
+        _paths
+          ..clear()
+          ..addAll(onDevice);
+        _fromPod = false;
         _error = null;
         return;
       }
       final content = await _file.read();
-      _paths.clear();
-      if (content != null) _paths.addAll(decodeFavourites(content));
+      _paths
+        ..clear()
+        ..addAll(onDevice);
+      if (content != null) {
+        _paths.addAll(decodeFavourites(content).where(_inPod));
+      }
       _fromPod = true;
       _error = null;
     } on SecurityKeyNeeded {
@@ -171,7 +184,7 @@ class Favourites extends ChangeNotifier {
   // Read the list before changing it, if that has not yet been possible.
 
   Future<void> _ensureRead() async {
-    if (!_fromPod && !_loggedOut) await load();
+    if (!_loaded || (!_fromPod && !_loggedOut)) await load();
   }
 
   /// Add a heart to [items], or take it away from all of them.
@@ -269,12 +282,25 @@ class Favourites extends ChangeNotifier {
   // Write the current set to the Pod, putting [before] back if the write is
   // refused so that the screen never claims more than the Pod holds.
 
+  //
+  // Only what has changed is written: the hearts on this device beside the
+  // photos kept here, and those in the Pod to the Pod.
+
   Future<bool> _save(Set<String> before) {
-    if (_loggedOut) return Future.value(true);
     final write = _writes.then((_) async {
       try {
-        if (!_fromPod) throw SecurityKeyNeeded(favouritesFileName);
-        await _file.write(encodeFavourites(_paths));
+        final device = _paths.where(isDevicePath).toSet();
+        final pod = _paths.where(_inPod).toSet();
+        if (!setEquals(device, before.where(isDevicePath).toSet())) {
+          await DeviceStore.writeJson(
+            favouritesFileName,
+            encodeFavourites(device),
+          );
+        }
+        if (!setEquals(pod, before.where(_inPod).toSet())) {
+          if (!_fromPod) throw SecurityKeyNeeded(favouritesFileName);
+          await _file.write(encodeFavourites(pod));
+        }
         _error = null;
         return true;
       } on Object catch (e) {
@@ -298,4 +324,14 @@ class Favourites extends ChangeNotifier {
   /// when Favourites is shared as an album.
 
   static Future<String> fileUrl() => _file.url();
+
+  static bool _inPod(String path) => !isDevicePath(path);
+
+  // The hearts on the photos kept on this device.
+
+  static Future<Set<String>> _readDevice() async {
+    final content = await DeviceStore.readJson(favouritesFileName);
+    if (content == null) return <String>{};
+    return decodeFavourites(content).where(isDevicePath).toSet();
+  }
 }

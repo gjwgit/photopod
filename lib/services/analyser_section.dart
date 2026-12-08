@@ -148,6 +148,12 @@ abstract class AnalyserSection extends ChangeNotifier {
   @protected
   void removePhoto(String path);
 
+  /// File what was found in each photo in [moves], keyed by its old path,
+  /// under its new one.
+
+  @protected
+  void movePhotos(Map<String, String> moves);
+
   /// File the Analyser's answer [content] for the photo at [path], returning
   /// whether the Analyser could not read the photo. An answer this app
   /// cannot use is passed over, and the photo can be asked about again.
@@ -232,9 +238,16 @@ abstract class AnalyserSection extends ChangeNotifier {
 
   /// The user's own photos among [photos] not yet looked at, newest first.
 
+  /// A photo kept on this device cannot be looked at, so it is never among
+  /// them.
+
   List<MediaItem> unprocessedIn(List<MediaItem> photos) => newestFirst(
     photos.where(
-      (item) => item.isPhoto && !item.isShared && !hasLookedAt(item.path),
+      (item) =>
+          item.isPhoto &&
+          !item.isShared &&
+          !item.isOnDevice &&
+          !hasLookedAt(item.path),
     ),
   );
 
@@ -306,6 +319,9 @@ abstract class AnalyserSection extends ChangeNotifier {
     try {
       await load();
 
+      // What was found in a photo kept on this device stays with it, so it
+      // is counted among the user's own here, and not forgotten.
+
       final own = photos
           .where((item) => item.isPhoto && !item.isShared)
           .toList();
@@ -341,9 +357,12 @@ abstract class AnalyserSection extends ChangeNotifier {
     Iterable<MediaItem> photos, {
     required AnalyserBackend backend,
   }) async {
+    // Only what is in the Pod is ever sent to an analyser: what is kept on
+    // this device stays on it.
+
     final own = [
       for (final item in photos)
-        if (item.isPhoto && !item.isShared) item,
+        if (item.isPhoto && !item.isShared && !item.isOnDevice) item,
     ];
     if (own.isEmpty) return;
     _know(own);
@@ -413,6 +432,36 @@ abstract class AnalyserSection extends ChangeNotifier {
     _queue.clear();
     _scanning = false;
     notifyListeners();
+  }
+
+  // -- Moving --------------------------------------------------------------
+
+  /// Keep what was found in photos that have moved, between this device and
+  /// the Pod, filed under where they now are: [moves] maps each photo's old
+  /// path to its new one. A photo kept on this device cannot be looked at,
+  /// but what was found in it while it was in the Pod stays with it, and
+  /// comes back with it.
+  ///
+  /// The file is read first if it has not been yet. When it cannot be, as
+  /// when the security key has not been entered, nothing is moved, and the
+  /// next refresh finds the photos looked at no longer where they were.
+
+  Future<void> retarget(Map<String, String> moves) async {
+    if (moves.isEmpty) return;
+    try {
+      await load();
+    } on Object catch (e) {
+      debugPrint('PhotoPod: $lookingFor of moved photos not followed: $e');
+      return;
+    }
+    if (!knownPaths.any(moves.containsKey)) return;
+    movePhotos(moves);
+    for (final entry in _pathOf.entries.toList()) {
+      final to = moves[entry.value];
+      if (to != null) _pathOf[entry.key] = to;
+    }
+    notifyListeners();
+    await save();
   }
 
   // -- Forgetting ----------------------------------------------------------

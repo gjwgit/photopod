@@ -327,6 +327,9 @@ class People extends AnalyserSection {
   void removePhoto(String path) => _book.removePhoto(path);
 
   @override
+  void movePhotos(Map<String, String> moves) => _book.movePhotos(moves);
+
+  @override
   TeePodService get teePodService => TeePodService.faces;
 
   // Cutting the faces out of the picture takes a while, so it is done in an

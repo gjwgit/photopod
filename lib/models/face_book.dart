@@ -281,6 +281,34 @@ class FaceBook {
     _dropEmpty();
   }
 
+  /// Follow photos that have moved, as between this device and the Pod, so
+  /// that their faces stay filed under them and they are not looked at
+  /// again. [moves] maps each photo's old path to its new one. The URL each
+  /// face recorded is dropped, since it says where the photo used to be.
+
+  void movePhotos(Map<String, String> moves) {
+    if (moves.isEmpty) return;
+    final moved = {for (final path in scanned) moves[path] ?? path};
+    scanned
+      ..clear()
+      ..addAll(moved);
+    for (final face in faces.values.toList()) {
+      final to = moves[face.path];
+      if (to == null) continue;
+      faces.remove(face.id);
+      final id = '$to${face.id.substring(face.path.length)}';
+      faces[id] = FaceRecord(
+        id: id,
+        path: to,
+        box: face.box,
+        score: face.score,
+        embedding: face.embedding,
+        image: face.image,
+        person: face.person,
+      );
+    }
+  }
+
   /// Forget every photo not in [keep], which is how a deleted photo leaves.
   /// Returns whether anything was forgotten.
 

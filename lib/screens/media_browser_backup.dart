@@ -34,7 +34,7 @@ extension MediaBrowserBackup on MediaBrowserState {
 
   Future<void> _export(BuildContext context) async {
     if (!BackupFolder.isSupported) return _backupUnsupported(context);
-    if (await _needsPod(context, 'export your album')) return;
+    if (await _needsSomewhere(context, 'export your album')) return;
     if (!context.mounted) return;
 
     final index = context.read<MediaIndex>();
@@ -200,7 +200,7 @@ extension MediaBrowserBackup on MediaBrowserState {
 
   Future<void> _import(BuildContext context) async {
     if (!BackupFolder.isSupported) return _backupUnsupported(context);
-    if (await _needsPod(context, 'import photos and videos')) return;
+    if (await _needsSomewhere(context, 'import photos and videos')) return;
     if (!context.mounted) return;
 
     final folder = await _pickFolder(context, 'Choose a folder to import');
@@ -208,7 +208,7 @@ extension MediaBrowserBackup on MediaBrowserState {
 
     final List<BackupFile> found;
     final BackupManifest? manifest;
-    final String? faces;
+    String? faces;
     try {
       (found, manifest, faces) = await showWorking(
         context,
@@ -233,6 +233,11 @@ extension MediaBrowserBackup on MediaBrowserState {
     }
     if (!context.mounted) return;
 
+    // The faces found in the photos belong with the analysers, which work
+    // only on what is in a Pod, so without one they are left behind.
+
+    if (_loggedOut) faces = null;
+
     if (found.isEmpty) {
       await showErrorDialog(
         context,
@@ -247,12 +252,13 @@ extension MediaBrowserBackup on MediaBrowserState {
       title: 'Import ${_countOf(found.length)}?',
       message:
           'Every photo and video in\n\n$folder\n\nand the folders within it '
-          'will be added to your album, encrypted in your Pod. '
+          'will be added to your album, '
+          '${_loggedOut ? 'kept on this device' : 'encrypted in your Pod'}. '
           '${manifest == null ? '' : 'It is a PhotoPod export, so their '
                     'titles, places, tags, people, albums and hearts'
                     '${faces == null ? '' : ', and the faces found in them,'} '
                     'will come back too. '}'
-          'Any already in your Pod are offered to you as duplicates.',
+          'Any already in your album are offered to you as duplicates.',
       confirmLabel: 'Import',
       destructive: false,
     );
