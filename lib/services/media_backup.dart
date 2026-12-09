@@ -1,5 +1,7 @@
 /// Export the album to a folder on this device, and import one back.
 ///
+// Time-stamp: <Thursday 2026-12-10 05:24:58 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").
@@ -26,6 +28,8 @@ library;
 import 'dart:convert';
 
 import 'package:photopod/models/catalog_entry.dart';
+import 'package:photopod/services/media_backup_stub.dart'
+    if (dart.library.io) 'package:photopod/services/media_backup_io.dart';
 import 'package:photopod/utils/resource_name.dart' show safeFileName;
 
 // Other Pod apps back up into a single encrypted file, but an album of photos
@@ -39,6 +43,11 @@ import 'package:photopod/utils/resource_name.dart' show safeFileName;
 
 export 'package:photopod/services/media_backup_stub.dart'
     if (dart.library.io) 'package:photopod/services/media_backup_io.dart';
+
+/// Whether this platform has folders to export an album into and import one
+/// from, as a browser does not.
+
+bool get backupSupported => BackupFolder.isSupported;
 
 /// The manifest written beside the photos in an export.
 

@@ -1,6 +1,8 @@
 /// The random names photos, videos and folders are stored under, and the
 /// table of the names the user gave them that came before the catalog.
 ///
+// Time-stamp: <Sunday 2026-11-08 13:26:54 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

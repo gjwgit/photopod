@@ -1,5 +1,7 @@
 /// What the filter bar is searching for, and whether an item matches it.
 ///
+// Time-stamp: <Monday 2026-11-09 16:27:13 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

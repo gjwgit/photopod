@@ -202,8 +202,8 @@ photos to the other analyser.
   [`assets/config/teepod/README.md`](assets/config/teepod/README.md), which
   explains the client certificate the build needs.
 - **The Pod Analyser** (`analyser/face_analyser`) on the Solid Community
-  server (Standard Privacy Protection), in every build, and the only choice on the web,
-  which cannot reach TeePod (see
+  server (Standard Privacy Protection), in every build, and the only
+  choice on the web, which cannot reach TeePod (see
   [`support/teepod/WEB.md`](support/teepod/WEB.md)), and in any build
   without TeePod's client certificate. The photos are left, encrypted, in a
   folder of the user's Pod shared with the Analyser for as long as it

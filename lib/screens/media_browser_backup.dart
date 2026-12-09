@@ -1,5 +1,7 @@
 /// Export the whole album to a folder on this device, and import one back.
 ///
+// Time-stamp: <Thursday 2026-12-10 05:24:58 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").
@@ -33,7 +35,7 @@ extension MediaBrowserBackup on MediaBrowserState {
   /// and is left out.
 
   Future<void> _export(BuildContext context) async {
-    if (!BackupFolder.isSupported) return _backupUnsupported(context);
+    if (!backupSupported) return _backupUnsupported(context);
     if (await _needsSomewhere(context, 'export your album')) return;
     if (!context.mounted) return;
 
@@ -199,7 +201,7 @@ extension MediaBrowserBackup on MediaBrowserState {
   /// knows, never put in its place.
 
   Future<void> _import(BuildContext context) async {
-    if (!BackupFolder.isSupported) return _backupUnsupported(context);
+    if (!backupSupported) return _backupUnsupported(context);
     if (await _needsSomewhere(context, 'import photos and videos')) return;
     if (!context.mounted) return;
 

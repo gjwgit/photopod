@@ -28,15 +28,16 @@ then please show some ❤️ and tap on the star at
 [GitHub](https://github.com/anusii/photopod) to support our work.
 
 This app is authored by Tony Chen and [Graham
-Williams](https://togaware.com/Graham.Williams.html).
+Williams](https://togaware.com/graham.williams.html).
 
 ## 1.3 AI Tools - Face and Tag
 
-+ Upload photos and videos in chunks to avoid dropped connections [1.3.16 20261209 gjw]
++ Add file time stamps, split large files, clear lint checks [1.3.17 20261210 gjw]
++ Upload media in chunks to avoid dropped connections [1.3.16 20261209 gjw]
 + Keep photos on device without login, move to and from a Pod [1.3.15 20261208 gjw]
-+ Export and import album to a local folder with metadata and faces [1.3.14 20261208 gjw]
-+ Start on a photo drop page, no demo photos, add Refresh from Pod [1.3.13 20261208 gjw]
-+ Click to select and tap to preview, clear face and tag results [1.3.12 20261208 tonypioneer]
++ Export and import album to a folder with metadata, faces [1.3.14 20261208 gjw]
++ Start on photo drop page, no demos, add Refresh from Pod [1.3.13 20261208 gjw]
++ Click to select, tap to preview, clear face/tag results [1.3.12 20261208 tonypioneer]
 + Migrate to material_ui with solidui 2.0.2 [1.3.11 20261208 gjw]
 + Allow web login to pods [1.3.10 20261126 tonypioneer]
 + Support TEE Analyser demonstrator for AI models [1.3.9 20261126 tonypioneer]

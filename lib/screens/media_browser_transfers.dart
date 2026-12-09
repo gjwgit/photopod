@@ -1,5 +1,7 @@
 /// Duplicate and rename from the toolbar.
 ///
+// Time-stamp: <Tuesday 2026-12-08 14:59:22 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

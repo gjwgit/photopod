@@ -1,5 +1,7 @@
 /// The days of the timeline, its memories, and how they are packed into rows.
 ///
+// Time-stamp: <Tuesday 2026-11-17 14:58:58 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

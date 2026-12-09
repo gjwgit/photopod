@@ -1,5 +1,7 @@
 /// Tests for TeePod: trusting it, and filing what it finds.
 ///
+// Time-stamp: <Tuesday 2026-11-24 01:38:56 +1100 Tony Chen>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

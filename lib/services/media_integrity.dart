@@ -1,5 +1,7 @@
 /// Telling a photo stored whole from one the server kept only part of.
 ///
+// Time-stamp: <Sunday 2026-11-08 20:39:11 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

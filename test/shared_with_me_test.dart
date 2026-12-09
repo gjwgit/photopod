@@ -1,5 +1,7 @@
 /// Tests for telling apart albums and photos other people have shared.
 ///
+// Time-stamp: <Monday 2026-11-09 09:09:54 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

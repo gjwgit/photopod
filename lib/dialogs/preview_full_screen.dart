@@ -1,6 +1,8 @@
 /// The preview as a phone or tablet shows it: full screen, swiping between
 /// photos.
 ///
+// Time-stamp: <Sunday 2026-11-29 02:28:39 +1100 Tony Chen>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

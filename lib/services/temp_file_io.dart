@@ -1,5 +1,7 @@
 /// A file on this device to hand to code that reads from a path.
 ///
+// Time-stamp: <Thursday 2026-12-10 05:24:58 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").
@@ -26,27 +28,33 @@ library;
 import 'dart:io';
 import 'dart:typed_data';
 
-/// Whether this platform has files to write [bytes] to.
+/// Temporary files on this device, to hand to code that reads from a path.
 
-const bool tempFilesSupported = true;
+class TempFiles {
+  TempFiles._();
 
-/// Write [bytes] to a new temporary file, run [use] on its path, and remove
-/// the file again however [use] ends.
+  /// Whether this platform has files to write bytes to.
 
-Future<T> withTempFile<T>(
-  Uint8List bytes,
-  Future<T> Function(String path) use,
-) async {
-  final dir = await Directory.systemTemp.createTemp('photopod_');
-  try {
-    final file = File('${dir.path}${Platform.pathSeparator}media.bin');
-    await file.writeAsBytes(bytes, flush: true);
-    return await use(file.path);
-  } finally {
+  static const bool isSupported = true;
+
+  /// Write [bytes] to a new temporary file, run [use] on its path, and
+  /// remove the file again however [use] ends.
+
+  static Future<T> withFile<T>(
+    Uint8List bytes,
+    Future<T> Function(String path) use,
+  ) async {
+    final dir = await Directory.systemTemp.createTemp('photopod_');
     try {
-      await dir.delete(recursive: true);
-    } on FileSystemException {
-      // Left for the system to clear, as it does its temporary folder.
+      final file = File('${dir.path}${Platform.pathSeparator}media.bin');
+      await file.writeAsBytes(bytes, flush: true);
+      return await use(file.path);
+    } finally {
+      try {
+        await dir.delete(recursive: true);
+      } on FileSystemException {
+        // Left for the system to clear, as it does its temporary folder.
+      }
     }
   }
 }

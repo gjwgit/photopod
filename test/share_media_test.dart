@@ -1,5 +1,7 @@
 /// Tests for the routes a copy of a photo or video can be shared by.
 ///
+// Time-stamp: <Wednesday 2026-11-18 17:36:47 +1100 Tony Chen>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

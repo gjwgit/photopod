@@ -1,5 +1,7 @@
 /// Capture the opening frame of a video as a thumbnail.
 ///
+// Time-stamp: <Friday 2026-11-06 01:01:57 +1100 Tony Chen>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

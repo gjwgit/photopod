@@ -1,6 +1,8 @@
 /// The smaller copies of each photo and video that PhotoPod keeps on the Pod,
 /// so that browsing never has to fetch the originals.
 ///
+// Time-stamp: <Tuesday 2026-12-08 14:59:22 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

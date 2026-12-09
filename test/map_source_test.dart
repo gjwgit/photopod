@@ -1,5 +1,7 @@
 /// Tests for the map provider stored on this device.
 ///
+// Time-stamp: <Thursday 2026-10-08 19:30:26 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

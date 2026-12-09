@@ -1,5 +1,7 @@
 /// Carrying access from one file to another, and reading group members.
 ///
+// Time-stamp: <Thursday 2026-12-10 05:24:58 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").
@@ -59,7 +61,7 @@ Future<List<String>> carryAccess(String fromUrl, String toUrl) async {
       modes: modes,
     );
     try {
-      await AlbumSharing._grant(toUrl, key, recipient.type, modes, me);
+      await _grantAccess(toUrl, key, recipient.type, modes, me);
     } on Object catch (e) {
       failed.add('${AlbumSharing._label(recipient)}: $e');
     }
@@ -121,4 +123,83 @@ Future<void> _ensureNamedInside(String path) async {
   } on Object catch (e) {
     debugPrint('PhotoPod: could not name $path inside: $e');
   }
+}
+
+/// Give [key], a recipient of [type], the access [modes] to the file at
+/// [url], on behalf of its owner [me].
+
+Future<void> _grantAccess(
+  String url,
+  String key,
+  RecipientType type,
+  Set<String> modes,
+  String me,
+) async {
+  final isGroup = type == RecipientType.group;
+  final recipients = isGroup ? await _groupMembersOf(key) : [key];
+
+  // A file stored in chunks is shared along with its hidden folder of
+  // chunks, whose list the chunks follow, so that whoever can read the
+  // list of chunks can read the chunks too.
+
+  final chunks = await PodMediaService.chunkFolderOf(url);
+  for (final (resource, isFile) in [
+    (url, true),
+    if (chunks != null) (chunks, false),
+  ]) {
+    final status = await grantPermission(
+      fileName: resource,
+      isFile: isFile,
+      permissionList: modes.toList(),
+      recipientType: type,
+      recipientWebIdList: recipients,
+      ownerWebId: me,
+      granterWebId: me,
+      groupName: isGroup ? _groupName(key) : null,
+    );
+    if (status != SolidFunctionCallStatus.success) {
+      throw Exception(
+        status == SolidFunctionCallStatus.notInitialised
+            ? 'the recipient has not set up their Pod yet'
+            : 'the Pod did not accept the change ($status)',
+      );
+    }
+  }
+}
+
+/// Take the access [modes] to the file at [url] away from [key], a
+/// recipient of [type], on behalf of its owner [me].
+
+Future<void> _revokeAccess(
+  String url,
+  String key,
+  RecipientType type,
+  Set<String> modes,
+  String me,
+) async {
+  final chunks = await PodMediaService.chunkFolderOf(url);
+  for (final (resource, isFile) in [
+    (url, true),
+    if (chunks != null) (chunks, false),
+  ]) {
+    final status = await revokePermission(
+      fileName: resource,
+      isFile: isFile,
+      permissionList: modes.toList(),
+      recipientIndOrGroupWebId: key,
+      ownerWebId: me,
+      granterWebId: me,
+      recipientType: type,
+    );
+    if (status != SolidFunctionCallStatus.success) {
+      throw Exception('the Pod did not accept the change ($status)');
+    }
+  }
+}
+
+/// The name of the group whose file is at [key], without its `.ttl`.
+
+String _groupName(String key) {
+  final file = key.substring(key.lastIndexOf('/') + 1);
+  return file.endsWith('.ttl') ? file.substring(0, file.length - 4) : file;
 }

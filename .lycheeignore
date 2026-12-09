@@ -12,6 +12,7 @@ http://localhost:11434/
 # Used by oidc through solid_auth
 
 http://localhost:4400/redirect
+com.togaware.photopod://redirect
 https://your-domain/redirect.html
 
 # POD OAuth endpoints that require authentication parameters
@@ -170,3 +171,8 @@ https://www.google.com/maps/
 # 20261110 tc Links inside the face analyser's local virtual environment.
 
 /\.venv/
+
+# The geocoder API endpoint, which redirects to a web page when fetched
+# without a query.
+
+https://nominatim.openstreetmap.org/search

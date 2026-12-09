@@ -1,6 +1,8 @@
 /// One file holding everything PhotoPod knows about the user's photos and
 /// videos, read once and kept in memory.
 ///
+// Time-stamp: <Tuesday 2026-12-08 14:59:22 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

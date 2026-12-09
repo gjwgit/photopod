@@ -1,5 +1,7 @@
 /// Keeping the photos in a shared album shared with everyone the album is.
 ///
+// Time-stamp: <Thursday 2026-12-10 05:24:58 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").
@@ -224,7 +226,7 @@ class AlbumSharing extends ChangeNotifier {
               change.current?.prior ?? await _modesInAclOf(url, change.key);
           final target = {...prior, ...change.modes};
           if (change.current != null || !prior.containsAll(change.modes)) {
-            await _grant(url, change.key, change.type, target, me);
+            await _grantAccess(url, change.key, change.type, target, me);
           }
           _grants.putIfAbsent(change.path, () => {})[change.key] = AlbumGrant(
             type: change.type,
@@ -262,7 +264,13 @@ class AlbumSharing extends ChangeNotifier {
     final shared = <String, ShareRecipient>{};
     for (final recipient in recipients.values) {
       try {
-        await _grant(url, recipient.key, recipient.type, recipient.modes, me);
+        await _grantAccess(
+          url,
+          recipient.key,
+          recipient.type,
+          recipient.modes,
+          me,
+        );
         shared[recipient.key] = recipient;
       } on Object catch (e) {
         failed.add('${_label(recipient)}: $e');
@@ -293,7 +301,13 @@ class AlbumSharing extends ChangeNotifier {
     final failed = <String>[];
     for (final recipient in recipients.values) {
       try {
-        await _revoke(url, recipient.key, recipient.type, recipient.modes, me);
+        await _revokeAccess(
+          url,
+          recipient.key,
+          recipient.type,
+          recipient.modes,
+          me,
+        );
       } on Object catch (e) {
         failed.add('${_label(recipient)}: $e');
       }
@@ -344,7 +358,13 @@ class AlbumSharing extends ChangeNotifier {
       var carried = true;
       for (final recipient in _recipients[entry.key]!.values) {
         try {
-          await _grant(url, recipient.key, recipient.type, recipient.modes, me);
+          await _grantAccess(
+            url,
+            recipient.key,
+            recipient.type,
+            recipient.modes,
+            me,
+          );
         } on Object catch (e) {
           carried = false;
           failed.add('${entry.key}, ${_label(recipient)}: $e');
@@ -415,81 +435,10 @@ class AlbumSharing extends ChangeNotifier {
     if (current == null) return;
     if (current.prior.containsAll(current.modes)) return;
     if (current.prior.isNotEmpty) {
-      await _grant(url, change.key, change.type, current.prior, me);
+      await _grantAccess(url, change.key, change.type, current.prior, me);
     } else {
-      await _revoke(url, change.key, change.type, current.modes, me);
+      await _revokeAccess(url, change.key, change.type, current.modes, me);
     }
-  }
-
-  static Future<void> _grant(
-    String url,
-    String key,
-    RecipientType type,
-    Set<String> modes,
-    String me,
-  ) async {
-    final isGroup = type == RecipientType.group;
-    final recipients = isGroup ? await _groupMembersOf(key) : [key];
-
-    // A file stored in chunks is shared along with its hidden folder of
-    // chunks, whose list the chunks follow, so that whoever can read the
-    // list of chunks can read the chunks too.
-
-    final chunks = await PodMediaService.chunkFolderOf(url);
-    for (final (resource, isFile) in [
-      (url, true),
-      if (chunks != null) (chunks, false),
-    ]) {
-      final status = await grantPermission(
-        fileName: resource,
-        isFile: isFile,
-        permissionList: modes.toList(),
-        recipientType: type,
-        recipientWebIdList: recipients,
-        ownerWebId: me,
-        granterWebId: me,
-        groupName: isGroup ? _groupName(key) : null,
-      );
-      if (status != SolidFunctionCallStatus.success) {
-        throw Exception(
-          status == SolidFunctionCallStatus.notInitialised
-              ? 'the recipient has not set up their Pod yet'
-              : 'the Pod did not accept the change ($status)',
-        );
-      }
-    }
-  }
-
-  static Future<void> _revoke(
-    String url,
-    String key,
-    RecipientType type,
-    Set<String> modes,
-    String me,
-  ) async {
-    final chunks = await PodMediaService.chunkFolderOf(url);
-    for (final (resource, isFile) in [
-      (url, true),
-      if (chunks != null) (chunks, false),
-    ]) {
-      final status = await revokePermission(
-        fileName: resource,
-        isFile: isFile,
-        permissionList: modes.toList(),
-        recipientIndOrGroupWebId: key,
-        ownerWebId: me,
-        granterWebId: me,
-        recipientType: type,
-      );
-      if (status != SolidFunctionCallStatus.success) {
-        throw Exception('the Pod did not accept the change ($status)');
-      }
-    }
-  }
-
-  static String _groupName(String key) {
-    final file = key.substring(key.lastIndexOf('/') + 1);
-    return file.endsWith('.ttl') ? file.substring(0, file.length - 4) : file;
   }
 
   static String _label(ShareRecipient recipient) => switch (recipient.type) {

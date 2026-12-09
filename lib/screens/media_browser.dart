@@ -1,5 +1,7 @@
 /// Browse the photos and videos held in the Pod.
 ///
+// Time-stamp: <Thursday 2026-12-10 05:24:58 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").
@@ -101,6 +103,7 @@ part 'media_browser_delete.dart';
 part 'media_browser_device.dart';
 part 'media_browser_drop.dart';
 part 'media_browser_header.dart';
+part 'media_browser_messages.dart';
 part 'media_browser_transfers.dart';
 part 'media_browser_upload.dart';
 

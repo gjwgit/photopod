@@ -1,5 +1,7 @@
 /// The photos, videos and albums other people have shared with the user.
 ///
+// Time-stamp: <Thursday 2026-10-29 16:30:29 +1100 Tony Chen>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

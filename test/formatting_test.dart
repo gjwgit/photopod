@@ -1,5 +1,7 @@
 /// Tests for size and date formatting.
 ///
+// Time-stamp: <Monday 2026-11-09 16:41:37 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

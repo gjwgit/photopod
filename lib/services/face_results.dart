@@ -1,5 +1,7 @@
 /// What the Analyser writes back into the face inbox: the faces in a photo.
 ///
+// Time-stamp: <Tuesday 2026-11-10 22:40:10 +1100 Tony Chen>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

@@ -1,5 +1,7 @@
 /// The preview's header, with what can be done to the file on show.
 ///
+// Time-stamp: <Sunday 2026-11-29 02:28:27 +1100 Tony Chen>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

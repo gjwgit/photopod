@@ -1,5 +1,7 @@
 /// Declining what someone else has shared with the user.
 ///
+// Time-stamp: <Wednesday 2026-10-28 11:26:35 +1100 Tony Chen>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

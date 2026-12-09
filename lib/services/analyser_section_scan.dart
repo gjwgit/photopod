@@ -1,5 +1,7 @@
 /// How a section asks the Analyser about photos and files the answers.
 ///
+// Time-stamp: <Thursday 2026-11-12 23:17:51 +1100 Tony Chen>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

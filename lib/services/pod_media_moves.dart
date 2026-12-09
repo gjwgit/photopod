@@ -1,5 +1,7 @@
 /// Move photos, videos and folders to random names on the Pod.
 ///
+// Time-stamp: <Sunday 2026-11-08 13:26:54 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

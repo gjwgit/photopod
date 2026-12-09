@@ -1,5 +1,7 @@
 /// Let the user choose which analyser finds the faces and tags in photos.
 ///
+// Time-stamp: <Tuesday 2026-12-08 06:56:56 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

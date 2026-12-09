@@ -1,5 +1,7 @@
 /// Tests for grouping the faces found in the album into people.
 ///
+// Time-stamp: <Tuesday 2026-12-08 16:05:51 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

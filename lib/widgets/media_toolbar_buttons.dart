@@ -1,5 +1,7 @@
 /// The individual icons and menus the toolbar is built from.
 ///
+// Time-stamp: <Thursday 2026-12-10 05:24:58 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").
@@ -108,7 +110,7 @@ class _FavouriteButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = favourite ? 'Remove from Favourites' : 'Add to Favourites';
 
-    return MediaToolbar._button(
+    return _button(
       icon: favourite ? Icons.favorite : Icons.favorite_border,
       label: label,
       onPressed: onPressed,
@@ -236,7 +238,7 @@ class _ShareCopyButtonState extends State<_ShareCopyButton> {
     if (routes.length == 1) {
       return KeyedSubtree(
         key: _anchor,
-        child: MediaToolbar._button(
+        child: _button(
           icon: Icons.adaptive.share,
           label: 'Share',
           onPressed: () => _share(routes.single),
@@ -342,3 +344,37 @@ class _MoreButton extends StatelessWidget {
     children: children,
   );
 }
+
+/// An entry in the **More** menu, with its Markdown [tooltip].
+
+Widget _menuItem({
+  required IconData icon,
+  required String label,
+  required VoidCallback onPressed,
+  required String tooltip,
+}) => MarkdownTooltip(
+  message: tooltip,
+  child: MenuItemButton(
+    leadingIcon: Icon(icon),
+    onPressed: onPressed,
+    child: Text(label),
+  ),
+);
+
+/// A toolbar button, drawn by [_ToolbarIcon], with its Markdown [tooltip].
+
+Widget _button({
+  required IconData icon,
+  required String label,
+  required VoidCallback onPressed,
+  required String tooltip,
+  Color? colour,
+}) => MarkdownTooltip(
+  message: tooltip,
+  child: _ToolbarIcon(
+    icon: icon,
+    label: label,
+    onPressed: onPressed,
+    colour: colour,
+  ),
+);

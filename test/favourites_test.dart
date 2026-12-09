@@ -1,5 +1,7 @@
 /// Tests for the list of favourites held in the Pod.
 ///
+// Time-stamp: <Wednesday 2026-09-23 18:23:47 +1000 Tony Chen>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

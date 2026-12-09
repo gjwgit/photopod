@@ -1,5 +1,7 @@
 /// The Analyser, which finds the faces and the tags in PhotoPod photos.
 ///
+// Time-stamp: <Monday 2026-11-16 22:44:42 +1100 Tony Chen>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

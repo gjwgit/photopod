@@ -1,5 +1,7 @@
 /// Read a Solid container listing.
 ///
+// Time-stamp: <Tuesday 2026-09-22 19:56:57 +1000 Tony Chen>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

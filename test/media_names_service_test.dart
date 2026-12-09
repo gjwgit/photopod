@@ -1,6 +1,8 @@
 /// Tests for the table of file names, the random names files are stored
 /// under, and the names a file arriving from this device may keep.
 ///
+// Time-stamp: <Sunday 2026-11-08 20:53:00 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

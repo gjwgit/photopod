@@ -1,5 +1,7 @@
 /// Export and import on the desktop and on phones, through dart:io.
 ///
+// Time-stamp: <Tuesday 2026-12-08 10:29:18 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

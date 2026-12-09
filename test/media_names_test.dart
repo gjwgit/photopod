@@ -1,5 +1,7 @@
 /// Tests for the stored and displayed names of media files.
 ///
+// Time-stamp: <Tuesday 2026-09-22 22:26:52 +1000 Tony Chen>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

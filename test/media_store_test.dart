@@ -1,5 +1,7 @@
 /// Tests for where photos are stored, and the albums folders become.
 ///
+// Time-stamp: <Sunday 2026-11-08 20:38:26 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

@@ -1,5 +1,7 @@
 /// Who an album is shared with, and what that means for its photos.
 ///
+// Time-stamp: <Wednesday 2026-09-30 22:22:46 +1000 Tony Chen>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

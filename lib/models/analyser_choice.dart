@@ -1,5 +1,7 @@
 /// Which analyser the user has chosen to find faces and tags.
 ///
+// Time-stamp: <Sunday 2026-11-29 02:28:27 +1100 Tony Chen>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

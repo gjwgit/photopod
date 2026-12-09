@@ -1,5 +1,7 @@
 /// PhotoPod's own bookkeeping files, kept encrypted on the Pod.
 ///
+// Time-stamp: <Tuesday 2026-11-17 21:19:46 +1100 Tony Chen>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

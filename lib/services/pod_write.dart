@@ -1,6 +1,8 @@
 /// Write an encrypted resource to the Pod, trying again when the connection
 /// or the server lets the write down part way.
 ///
+// Time-stamp: <Wednesday 2026-12-09 21:03:21 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").

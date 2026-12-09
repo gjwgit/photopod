@@ -1,5 +1,7 @@
 /// Read and write media held in a Solid Pod.
 ///
+// Time-stamp: <Thursday 2026-12-10 05:24:58 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").
@@ -372,7 +374,7 @@ class PodMediaService {
     required String name,
     bool overwrite = false,
   }) async {
-    if (tempFilesSupported && path.endsWith('.ttl')) {
+    if (TempFiles.isSupported && path.endsWith('.ttl')) {
       if (!overwrite) {
         return writeChunked(path: path, bytes: bytes, name: name);
       }
@@ -440,7 +442,7 @@ class PodMediaService {
   }) async {
     final url = await getFileUrl(path);
     try {
-      await withTempFile(
+      await TempFiles.withFile(
         encodeMediaBytes(name, bytes),
         (local) => retryWrite(
           (attempt) => writeLargeFile(

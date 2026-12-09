@@ -1,5 +1,7 @@
 /// A browser has no files to hand to code that reads from a path.
 ///
+// Time-stamp: <Thursday 2026-12-10 05:24:58 +1100 Graham Williams>
+///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
 /// Licensed under the GNU General Public License, Version 3 (the "License").
@@ -25,13 +27,19 @@ library;
 
 import 'dart:typed_data';
 
-/// Whether this platform has files to write bytes to.
+/// A browser has no temporary files; see [TempFiles.isSupported].
 
-const bool tempFilesSupported = false;
+class TempFiles {
+  TempFiles._();
 
-/// Unavailable in a browser; check [tempFilesSupported] first.
+  /// Whether this platform has files to write bytes to.
 
-Future<T> withTempFile<T>(
-  Uint8List bytes,
-  Future<T> Function(String path) use,
-) async => throw UnsupportedError('A browser has no temporary files.');
+  static const bool isSupported = false;
+
+  /// Unavailable in a browser; check [isSupported] first.
+
+  static Future<T> withFile<T>(
+    Uint8List bytes,
+    Future<T> Function(String path) use,
+  ) async => throw UnsupportedError('A browser has no temporary files.');
+}
