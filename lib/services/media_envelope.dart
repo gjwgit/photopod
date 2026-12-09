@@ -120,3 +120,73 @@ Uint8List _decodeBase64(String text) {
     throw const MediaEnvelopeException('The media is not valid base64.');
   }
 }
+
+/// The version of the header [encodeMediaBytes] writes.
+
+const int chunkedEnvelopeVersion = 2;
+
+/// The bytes solidpod's `writeLargeFile` encrypts and stores, in chunks, for
+/// a file called [name] holding [bytes].
+///
+/// The header is the one [encodeMedia] writes, on a line of its own, but the
+/// photo follows as it is rather than in base64, since the chunks are stored
+/// as binary and base64 would only make the upload a third larger:
+///
+/// ```text
+/// {"format":"photopod-media","version":2,"name":"beach.jpg"}
+/// <the bytes of the photo>
+/// ```
+///
+/// So the name is still kept inside the file, encrypted with the photo.
+
+Uint8List encodeMediaBytes(String name, Uint8List bytes) {
+  final header = utf8.encode(
+    jsonEncode({
+      'format': _marker,
+      'version': chunkedEnvelopeVersion,
+      'name': name,
+    }),
+  );
+  return (BytesBuilder(copy: false)
+        ..add(header)
+        ..addByte(_newline)
+        ..add(bytes))
+      .takeBytes();
+}
+
+/// Read back what [encodeMediaBytes] wrote.
+///
+/// Bytes that do not open with PhotoPod's header, as a large file written by
+/// some other app would not, are taken to be the photo itself, with no name.
+
+MediaContent decodeMediaBytes(Uint8List data) {
+  if (data.isEmpty || data.first != _openBrace) {
+    return (bytes: data, name: null);
+  }
+  final end = data.length < _headerLimit ? data.length : _headerLimit;
+  final newline = data.sublist(0, end).indexOf(_newline);
+  if (newline < 0) return (bytes: data, name: null);
+
+  final Object? header;
+  try {
+    header = jsonDecode(utf8.decode(data.sublist(0, newline)));
+  } on FormatException {
+    return (bytes: data, name: null);
+  }
+  if (header is! Map<String, dynamic> || header['format'] != _marker) {
+    return (bytes: data, name: null);
+  }
+  final name = header['name'];
+  return (
+    bytes: Uint8List.sublistView(data, newline + 1),
+    name: name is String && name.trim().isNotEmpty ? name : null,
+  );
+}
+
+const int _openBrace = 0x7B;
+const int _newline = 0x0A;
+
+// How far into the bytes the header's line break is looked for. A name is
+// never anywhere near this long.
+
+const int _headerLimit = 64 * 1024;

@@ -429,21 +429,34 @@ class AlbumSharing extends ChangeNotifier {
     String me,
   ) async {
     final isGroup = type == RecipientType.group;
-    final status = await grantPermission(
-      fileName: url,
-      permissionList: modes.toList(),
-      recipientType: type,
-      recipientWebIdList: isGroup ? await _groupMembersOf(key) : [key],
-      ownerWebId: me,
-      granterWebId: me,
-      groupName: isGroup ? _groupName(key) : null,
-    );
-    if (status != SolidFunctionCallStatus.success) {
-      throw Exception(
-        status == SolidFunctionCallStatus.notInitialised
-            ? 'the recipient has not set up their Pod yet'
-            : 'the Pod did not accept the change ($status)',
+    final recipients = isGroup ? await _groupMembersOf(key) : [key];
+
+    // A file stored in chunks is shared along with its hidden folder of
+    // chunks, whose list the chunks follow, so that whoever can read the
+    // list of chunks can read the chunks too.
+
+    final chunks = await PodMediaService.chunkFolderOf(url);
+    for (final (resource, isFile) in [
+      (url, true),
+      if (chunks != null) (chunks, false),
+    ]) {
+      final status = await grantPermission(
+        fileName: resource,
+        isFile: isFile,
+        permissionList: modes.toList(),
+        recipientType: type,
+        recipientWebIdList: recipients,
+        ownerWebId: me,
+        granterWebId: me,
+        groupName: isGroup ? _groupName(key) : null,
       );
+      if (status != SolidFunctionCallStatus.success) {
+        throw Exception(
+          status == SolidFunctionCallStatus.notInitialised
+              ? 'the recipient has not set up their Pod yet'
+              : 'the Pod did not accept the change ($status)',
+        );
+      }
     }
   }
 
@@ -454,16 +467,23 @@ class AlbumSharing extends ChangeNotifier {
     Set<String> modes,
     String me,
   ) async {
-    final status = await revokePermission(
-      fileName: url,
-      permissionList: modes.toList(),
-      recipientIndOrGroupWebId: key,
-      ownerWebId: me,
-      granterWebId: me,
-      recipientType: type,
-    );
-    if (status != SolidFunctionCallStatus.success) {
-      throw Exception('the Pod did not accept the change ($status)');
+    final chunks = await PodMediaService.chunkFolderOf(url);
+    for (final (resource, isFile) in [
+      (url, true),
+      if (chunks != null) (chunks, false),
+    ]) {
+      final status = await revokePermission(
+        fileName: resource,
+        isFile: isFile,
+        permissionList: modes.toList(),
+        recipientIndOrGroupWebId: key,
+        ownerWebId: me,
+        granterWebId: me,
+        recipientType: type,
+      );
+      if (status != SolidFunctionCallStatus.success) {
+        throw Exception('the Pod did not accept the change ($status)');
+      }
     }
   }
 

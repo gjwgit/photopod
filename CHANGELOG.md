@@ -32,6 +32,7 @@ Williams](https://togaware.com/Graham.Williams.html).
 
 ## 1.3 AI Tools - Face and Tag
 
++ Upload photos and videos in chunks to avoid dropped connections [1.3.16 20261209 gjw]
 + Keep photos on device without login, move to and from a Pod [1.3.15 20261208 gjw]
 + Export and import album to a local folder with metadata and faces [1.3.14 20261208 gjw]
 + Start on a photo drop page, no demo photos, add Refresh from Pod [1.3.13 20261208 gjw]

@@ -43,6 +43,8 @@ import 'package:photopod/services/media_names.dart';
 import 'package:photopod/services/media_store.dart';
 import 'package:photopod/services/pod_write.dart';
 import 'package:photopod/services/shared_names.dart';
+import 'package:photopod/services/temp_file_stub.dart'
+    if (dart.library.io) 'package:photopod/services/temp_file_io.dart';
 
 /// Raised when the Solid server refuses or fails a request. The message is
 /// written for the user, since it is what the error dialogues display.
@@ -89,6 +91,14 @@ const Duration retryPause = Duration(seconds: 2);
 /// resources, and with no access control list to share through. Reading still
 /// copes with a plain resource so that anything already in the album, or put
 /// there by another tool, is not lost from view.
+///
+/// A new file is written with solidpod's `writeLargeFile`, which sends it in
+/// encrypted chunks of a few megabytes to a hidden folder beside it,
+/// `.3f9c…e1.jpg.enc.chunks/`, and keeps at `3f9c…e1.jpg.enc.ttl` only a
+/// small Turtle file listing the chunks and holding their key. A whole photo
+/// or video in a single request was too much for some servers, which reset
+/// the connection part way through. A file written whole before then is
+/// still read, renamed and shared as it was.
 
 class PodMediaService {
   const PodMediaService._();
@@ -226,6 +236,9 @@ class PodMediaService {
         final content = item.isShared
             ? await readPod(item.url, pathType: PathType.absoluteUrl)
             : await readPod(item.path, pathType: PathType.relativeToPod);
+        if (isChunkedMetadata(content)) {
+          return decodeMediaBytes(await _readChunked(item));
+        }
         return _decode(item, content);
       } on http.ClientException catch (e) {
         if (attempt >= readAttempts) {
@@ -241,6 +254,29 @@ class PodMediaService {
         await Future<void>.delayed(retryPause * attempt);
       }
     }
+  }
+
+  // The bytes of [item], stored in chunks by `writeLargeFile`. solidpod
+  // finds the chunks from a path relative to the Pod of whoever owns the
+  // file, so a shared file's URL is cut back to that.
+
+  static Future<Uint8List> _readChunked(MediaItem item) async {
+    final owner = item.sharedBy;
+    var path = item.path;
+    if (owner != null) {
+      final root = await getDirUrl('', webId: owner);
+      if (!item.url.startsWith(root)) {
+        throw PodMediaException(
+          '"${item.name}" is not in the Pod of whoever shared it.',
+        );
+      }
+      path = item.url.substring(root.length);
+    }
+    return readLargeFileAsBytes(
+      remoteFilePath: chunkedBasePath(path),
+      ownerWebId: owner,
+      isPodRelativePath: true,
+    );
   }
 
   // What [content], read for [item], holds. A file the server kept only
@@ -324,12 +360,28 @@ class PodMediaService {
   /// write fails: a new file is removed, so no broken copy is left, while
   /// one being replaced is left as it is.
 
+  ///
+  /// Where this device can hand solidpod a file to read from, which a browser
+  /// cannot, the file is stored in chunks; see [writeChunked]. A file stored
+  /// whole that is being replaced, as on a rename, is written whole again, so
+  /// that it keeps its key and stays shared with everyone it was.
+
   static Future<void> writeMedia({
     required String path,
     required Uint8List bytes,
     required String name,
     bool overwrite = false,
   }) async {
+    if (tempFilesSupported && path.endsWith('.ttl')) {
+      if (!overwrite) {
+        return writeChunked(path: path, bytes: bytes, name: name);
+      }
+      if (await isChunked(path)) {
+        await removeChunked(path);
+        return writeChunked(path: path, bytes: bytes, name: name);
+      }
+    }
+
     final content = encodeMedia(name, bytes);
     final url = await getFileUrl(path);
     for (var attempt = 1; ; attempt++) {
@@ -365,6 +417,110 @@ class PodMediaService {
       'try again; if it keeps happening, the server may limit how large a '
       'file it will take.',
     );
+  }
+
+  /// Store [bytes] at Pod-relative [path], with [name] inside, through
+  /// solidpod's `writeLargeFile`: encrypted, in chunks, each sent in a
+  /// request of its own, with the list of chunks and their key at [path].
+  ///
+  /// Nothing may be at [path] yet. A write the connection or the server lets
+  /// down is tried again from the start, as [retryWrite] describes, once
+  /// whatever the failed attempt left is removed. One that still fails is
+  /// removed in turn, so no broken copy is left in the album.
+  ///
+  /// The chunks are given no access control lists of their own, and nor is
+  /// the file at [path], so all of them follow the folder they are in until
+  /// the file is shared. Sharing then gives the file a list, and the folder
+  /// of chunks one that its chunks follow; see [chunkFolderOf].
+
+  static Future<void> writeChunked({
+    required String path,
+    required Uint8List bytes,
+    required String name,
+  }) async {
+    final url = await getFileUrl(path);
+    try {
+      await withTempFile(
+        encodeMediaBytes(name, bytes),
+        (local) => retryWrite(
+          (attempt) => writeLargeFile(
+            localFilePath: local,
+            remoteFilePath: chunkedBasePath(path),
+            isPodRelativePath: true,
+            createAcl: false,
+          ),
+          beforeRetry: () async {
+            await removeChunked(path);
+            await KeyManager.removeIndividualKey(resourcePath: path);
+          },
+          what: path,
+        ),
+      );
+    } on Object catch (e) {
+      debugPrint('PhotoPod: could not store $url: $e');
+      await removeChunked(path);
+      if (!isTransientWriteError(e)) rethrow;
+      throw PodMediaException(
+        'The server did not accept "$name" after $writeAttempts attempts. '
+        'This can happen when the connection drops part way through a '
+        'large upload, as it may over a mobile network. Please try again, '
+        'ideally over Wi-Fi.\n\nDetails: $e',
+      );
+    }
+  }
+
+  /// Whether the file at Pod-relative [path] is stored in chunks, which is
+  /// to say whether its hidden folder of chunks is there.
+
+  static Future<bool> isChunked(String path) async =>
+      await chunkFolderOf(await getFileUrl(path)) != null;
+
+  /// The URL of the hidden folder holding the chunks of the file at [url],
+  /// or null when there is none, as for a file stored whole.
+
+  static Future<String?> chunkFolderOf(String url) async {
+    if (!url.endsWith('.ttl')) return null;
+    final folder = chunkFolderUrl(url);
+    return await folderExists(folder) ? folder : null;
+  }
+
+  /// Remove the file at Pod-relative [path] that is stored in chunks: the
+  /// chunks, their folder, and the list of them at [path], along with
+  /// anyone's access to them. What is not there is passed over, so this
+  /// also tidies up after a write cut short at any point. Failures are
+  /// logged rather than passed on.
+
+  static Future<void> removeChunked(String path) async {
+    try {
+      await deleteLargeFile(
+        remoteFilePath: chunkedBasePath(path),
+        isPodRelativePath: true,
+      );
+    } on Object catch (e) {
+      debugPrint('PhotoPod: could not delete the chunks of $path: $e');
+    }
+
+    // `deleteLargeFile` finds the chunks from the list at [path], so when the
+    // list never arrived, or the delete stopped part way, the folder is
+    // removed whole instead, along with the list if it is still there.
+
+    try {
+      final url = await getFileUrl(path);
+      final folder = chunkFolderUrl(url);
+      final slash = path.lastIndexOf('/');
+      final parent = slash < 0 ? '' : path.substring(0, slash);
+      final hidden = folder.substring(0, folder.length - 1);
+      await deleteItems(
+        parentPath: parent,
+        fileNames: [if (await fileExists(url)) path.substring(slash + 1)],
+        directoryNames: [
+          if (await folderExists(folder))
+            hidden.substring(hidden.lastIndexOf('/') + 1),
+        ],
+      );
+    } on Object catch (e) {
+      debugPrint('PhotoPod: could not tidy up after $path: $e');
+    }
   }
 
   // Remove what arrived of a new file at [url] that could not be stored
@@ -491,4 +647,30 @@ class PodMediaService {
       return raw;
     }
   }
+}
+
+/// The path solidpod's large-file functions are given for the file at
+/// [path]: [path] without its `.ttl`, which they add back for the list of
+/// chunks, and from which they name the hidden folder of chunks.
+
+String chunkedBasePath(String path) =>
+    path.endsWith('.ttl') ? path.substring(0, path.length - 4) : path;
+
+/// The URL of the hidden folder `writeLargeFile` keeps the chunks of the
+/// file at [url] in, `.3f9c…e1.jpg.enc.chunks/` beside `3f9c…e1.jpg.enc.ttl`.
+
+String chunkFolderUrl(String url) {
+  final base = chunkedBasePath(url);
+  final slash = base.lastIndexOf('/');
+  return '${base.substring(0, slash + 1)}.${base.substring(slash + 1)}.chunks/';
+}
+
+/// Whether [content], read from a media file, is the list of chunks
+/// `writeLargeFile` keeps for a file stored in chunks, rather than a file
+/// stored whole: a whole one holds a JSON header or base64, never Turtle.
+
+bool isChunkedMetadata(String content) {
+  final text = content.trimLeft();
+  return (text.startsWith('@prefix') || text.startsWith('<')) &&
+      content.contains('dataChunk');
 }

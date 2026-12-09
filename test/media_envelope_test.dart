@@ -30,6 +30,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:photopod/services/media_envelope.dart';
 import 'package:photopod/services/media_names.dart';
+import 'package:photopod/services/pod_media_service.dart'
+    show chunkFolderUrl, chunkedBasePath, isChunkedMetadata;
 
 void main() {
   final bytes = Uint8List.fromList(List.generate(300, (i) => i % 256));
@@ -121,6 +123,50 @@ void main() {
       final stored = randomStoredName('海滩.jpg');
       expect(randomKeyOf(stored), stored.substring(0, 32));
       expect(randomKeyOf('PXL_20240726_211937668.jpg.enc.ttl'), isNull);
+    });
+  });
+
+  group('the envelope for chunked files', () {
+    test('round trips the name and the bytes as they are', () {
+      final bytes = Uint8List.fromList([0xFF, 0xD8, 0x0A, 0x7B, 0x00, 0xFF]);
+      final media = decodeMediaBytes(
+        encodeMediaBytes('海滩 #1 (50%).jpg', bytes),
+      );
+      expect(media.name, '海滩 #1 (50%).jpg');
+      expect(media.bytes, bytes);
+    });
+
+    test('takes bytes without the header to be the photo', () {
+      final jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0]);
+      expect(decodeMediaBytes(jpeg).bytes, jpeg);
+      expect(decodeMediaBytes(jpeg).name, isNull);
+
+      final json = Uint8List.fromList(utf8.encode('{"other":1}\nrest'));
+      expect(decodeMediaBytes(json).bytes, json);
+      expect(decodeMediaBytes(json).name, isNull);
+    });
+  });
+
+  group('chunked file paths', () {
+    test('name the hidden folder of chunks beside the file', () {
+      const path = 'photopod/data/media/d/da5c.jpg.enc.ttl';
+      expect(chunkedBasePath(path), 'photopod/data/media/d/da5c.jpg.enc');
+      expect(
+        chunkFolderUrl('https://pod.example.org/kt/$path'),
+        'https://pod.example.org/kt/photopod/data/media/d/.da5c.jpg.enc.chunks/',
+      );
+    });
+
+    test('tell the list of chunks from a file stored whole', () {
+      expect(
+        isChunkedMetadata(
+          '@prefix sii: <https://solidcommunity.au/predicates/terms#> .\n'
+          '<x> sii:dataChunk <c/0.bin> .',
+        ),
+        isTrue,
+      );
+      expect(isChunkedMetadata(encodeMedia('a.jpg', Uint8List(4))), isFalse);
+      expect(isChunkedMetadata('ZGF0YUNodW5r'), isFalse);
     });
   });
 }

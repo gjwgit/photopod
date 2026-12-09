@@ -26,7 +26,7 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import 'package:http/http.dart' as http;
 import 'package:solidpod/solidpod.dart'
@@ -92,7 +92,6 @@ bool isTransientWriteError(Object error) {
 /// next attempt goes ahead regardless. The error from the last attempt is
 /// the one passed on.
 
-@visibleForTesting
 Future<void> retryWrite(
   Future<void> Function(int attempt) write, {
   Future<void> Function()? beforeRetry,

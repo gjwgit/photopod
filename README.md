@@ -1,19 +1,20 @@
 # PhotoPod
 
 PhotoPod is a privacy-first photo manager. It stores, organises and
-views your photos and videos in your own [Solid](https://solidproject.org)
-Pod. Everything lives under `photopod/data/` on your own server, in
-ordinary image and video files that any other Solid application can read.
+views your photos and videos locally on your device or in your own
+[Solid](https://solidproject.org) Pod. On your Solid Pod server of
+choice everything lives under `photopod/data/`, in ordinary image and
+video files that any other Solid application can read if you so
+choose.
 
 ## Sections
 
-The navigation rail down the left hand side offers six ways to look at
-the same album.
+The navigation rail of the app offers different ways to view the
+photos.
 
-- **Library** — every photo and video in the folder you are looking at,
-  mixed together as a wall of tiles, with the subfolders alongside them.
-  This is the only section that browses folders, and the only one that
-  adds, copies, moves or renames anything.
+- **Library** — every photo and video in your library is presented as
+  a wall of tiles.From here you can add photos or video, make copies,
+  move them between your device and the Pod, or renames them.
 - **Favourites** — everything you have put a heart on, gathered from
   every folder in the album.
 - **Albums** — the albums you have made and those shared with you, each

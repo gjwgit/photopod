@@ -117,6 +117,15 @@ class PodMediaOps {
       return {item.path: await PodMediaMoves.moveFile(item, name: newName)};
     }
 
+    // A file stored in chunks keeps its old name inside it: writing it
+    // again would give its chunks a new key, and take them from everyone
+    // they are shared with. Its name in the catalog is the one shown.
+
+    if (await PodMediaService.isChunked(item.path)) {
+      await MediaCatalog.set(item.path, newName);
+      return const {};
+    }
+
     // The file is written again with the new name in it, under the key it
     // already has, so that everyone it is shared with can still read it.
 
@@ -138,6 +147,10 @@ class PodMediaOps {
 
   static Future<void> ensureNameInside(String path) async {
     final content = await readPod(path, pathType: PathType.relativeToPod);
+
+    // A file stored in chunks has always had its name written inside it.
+
+    if (isChunkedMetadata(content)) return;
     final media = decodeMedia(content);
     if (media.name != null) return;
 
@@ -186,6 +199,19 @@ class PodMediaOps {
     for (final item in items) {
       if (item.isFolder && !item.isShared) {
         inside.addAll(await filesUnder(item));
+      }
+    }
+
+    // A file stored in chunks is removed with its hidden folder of chunks,
+    // which the delete below would leave behind. Its list of chunks goes
+    // too, which the delete below then finds already gone, as it counts a
+    // success.
+
+    for (final item in items) {
+      if (!item.isFolder &&
+          !item.isShared &&
+          await PodMediaService.isChunked(item.path)) {
+        await PodMediaService.removeChunked(item.path);
       }
     }
 
