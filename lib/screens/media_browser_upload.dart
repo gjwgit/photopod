@@ -101,7 +101,10 @@ extension MediaBrowserUpload on MediaBrowserState {
 
     if (picked.isEmpty || !context.mounted) return;
 
-    await _upload(context, [
+    final onDevice = await _chooseDestination(context, picked.length);
+    if (onDevice == null || !context.mounted) return;
+
+    await _upload(context, toDevice: onDevice, [
       for (final file in picked)
         (
           name: file.name,
@@ -109,6 +112,52 @@ extension MediaBrowserUpload on MediaBrowserState {
           modified: file.xFile.lastModified,
         ),
     ]);
+  }
+
+  /// Where [count] files being added should go: true for this device, false
+  /// for the Pod, or null when the user cancels.
+  ///
+  /// Without a login they can only be kept on this device, and where there
+  /// is no folder to keep them in, as in a browser, only in the Pod, so the
+  /// user is asked only when logged in somewhere both are possible.
+
+  Future<bool?> _chooseDestination(BuildContext context, int count) async {
+    if (_loggedOut) return true;
+    if (!DeviceStore.isSupported) return false;
+
+    final subject = count == 1
+        ? 'this photo or video'
+        : MediaBrowserBackup._countOf(count).toLowerCase();
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        constraints: messageDialogConstraints,
+        title: const Text('Add to your Pod or this device?'),
+        content: Text(
+          'Add $subject to your Pod, where they are encrypted, can be shared, '
+          'and can be looked at by an analyser to find the people in them '
+          'and tag them, or keep them on this device only.\n\n'
+          'They can be moved between the two later, with Move to Pod or Move '
+          'to this device in the More menu.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).pop(true),
+            icon: const Icon(Icons.phone_android),
+            label: const Text('This device'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(context).pop(false),
+            icon: const Icon(Icons.cloud_upload_outlined),
+            label: const Text('Your Pod'),
+          ),
+        ],
+      ),
+    );
   }
 
   /// Add the files dragged from the desktop and dropped onto the Library.
@@ -126,7 +175,10 @@ extension MediaBrowserUpload on MediaBrowserState {
     final files = dropped.where((item) => item is! DropItemDirectory).toList();
 
     if (files.isNotEmpty) {
-      await _upload(context, [
+      final onDevice = await _chooseDestination(context, files.length);
+      if (onDevice == null || !context.mounted) return;
+
+      await _upload(context, toDevice: onDevice, [
         for (final file in files)
           (
             name: file.name,
@@ -187,15 +239,20 @@ extension MediaBrowserUpload on MediaBrowserState {
   /// decide, and put up again for the rest of the files.
 
   ///
-  /// Without a login the files are kept on this device instead, where they
-  /// can be moved into a Pod later; see [DeviceStore].
+  /// With [toDevice], or by default without a login, the files are kept on
+  /// this device instead, where they can be moved into a Pod later; see
+  /// [DeviceStore].
 
-  Future<void> _upload(BuildContext context, List<_Upload> files) async {
+  Future<void> _upload(
+    BuildContext context,
+    List<_Upload> files, {
+    bool? toDevice,
+  }) async {
     // Everything put into the Pod is written encrypted, so the security key
     // has to be in hand before the first file goes up rather than part way
     // through the batch.
 
-    final onDevice = _loggedOut;
+    final onDevice = toDevice ?? _loggedOut;
     if (!onDevice && !await _ensureSecurityKey(context)) return;
     if (!context.mounted) return;
     final where = onDevice ? 'this device' : 'your Pod';

@@ -32,6 +32,7 @@ Williams](https://togaware.com/graham.williams.html).
 
 ## 1.3 AI Tools - Face and Tag
 
++ Ask whether to add photos to the Pod or this device [1.3.18 20261211 gjw]
 + Add file time stamps, split large files, clear lint checks [1.3.17 20261210 gjw]
 + Upload media in chunks to avoid dropped connections [1.3.16 20261209 gjw]
 + Keep photos on device without login, move to and from a Pod [1.3.15 20261208 gjw]
