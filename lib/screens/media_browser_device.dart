@@ -86,6 +86,8 @@ extension MediaBrowserDevice on MediaBrowserState {
       items,
       doing: 'Moving into your Pod',
       failedTitle: 'Some items were not moved into your Pod',
+      from: 'on this device',
+      to: 'your Pod',
       move: DeviceMoves.toPod,
     );
   }
@@ -130,6 +132,8 @@ extension MediaBrowserDevice on MediaBrowserState {
       items,
       doing: 'Moving to this device',
       failedTitle: 'Some items were not moved to this device',
+      from: 'in your Pod',
+      to: 'this device',
       move: DeviceMoves.toDevice,
     );
 
@@ -139,8 +143,10 @@ extension MediaBrowserDevice on MediaBrowserState {
     await sharing.forget(moved.keys);
   }
 
-  // Move [items] with [move], showing how far it has got, then have the
-  // hearts and the albums follow them, and report what could not be moved.
+  // Move [items] with [move], from [from] to [to], showing how far it has
+  // got, then have the hearts and the albums follow them, and report what
+  // could not be moved. A move the user cancelled is summed up: how many
+  // moved, how many could not be, and how many were left where they were.
   // Returns the moves made.
 
   Future<Map<String, String>> _move(
@@ -148,6 +154,8 @@ extension MediaBrowserDevice on MediaBrowserState {
     List<MediaItem> items, {
     required String doing,
     required String failedTitle,
+    required String from,
+    required String to,
     required Future<DeviceMoveResult> Function(
       List<MediaItem> items, {
       void Function(int done, int total)? progress,
@@ -202,7 +210,11 @@ extension MediaBrowserDevice on MediaBrowserState {
     index.invalidate();
     await reload();
 
-    if (context.mounted && result.failed.isNotEmpty) {
+    if (!context.mounted) return result.moves;
+
+    if (cancelled) {
+      await _showMoveCancelled(context, items.length, result, from, to);
+    } else if (result.failed.isNotEmpty) {
       await showErrorDialog(
         context,
         failedTitle,
@@ -212,5 +224,55 @@ extension MediaBrowserDevice on MediaBrowserState {
       );
     }
     return result.moves;
+  }
+
+  // Sum up a move the user cancelled part way through [total] items: what
+  // went to [to], what could not, and what was left in [from]. Each item is
+  // moved whole or not at all, and the one under way when Cancel was
+  // pressed is finished first.
+
+  Future<void> _showMoveCancelled(
+    BuildContext context,
+    int total,
+    DeviceMoveResult result,
+    String from,
+    String to,
+  ) {
+    String count(int n) => MediaBrowserBackup._countOf(n).toLowerCase();
+    final moved = result.moves.length;
+    final failed = result.failed.length;
+    final left = total - moved - failed;
+
+    final lines = [
+      '${moved == 0 ? 'Nothing' : count(moved)} moved to $to.',
+      if (failed > 0) '${count(failed)} could not be moved, and stayed $from.',
+      if (left > 0) '${count(left)} not moved, and still $from.',
+    ];
+    final details = result.failed.entries
+        .map((e) => '${e.key.name}: ${e.value}')
+        .join('\n\n');
+
+    return showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        constraints: messageDialogConstraints,
+        icon: const Icon(Icons.info_outline),
+        title: Text('Move cancelled after $moved of $total'),
+        content: SingleChildScrollView(
+          child: Text(
+            '${lines.map((l) => l[0].toUpperCase() + l.substring(1)).join('\n')}\n\n'
+            'Each one is moved whole or not at all, so nothing is left half '
+            'moved. Move again to carry on with the rest.'
+            '${details.isEmpty ? '' : '\n\n$details'}',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
   }
 }
