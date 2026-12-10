@@ -32,7 +32,8 @@ Williams](https://togaware.com/graham.williams.html).
 
 ## 1.3 AI Tools - Face and Tag
 
-+ Summarise what moved when a move to or from the Pod is cancelled [1.3.19 20261211 gjw]
++ Say a duplicate is on this device when it is not in the Pod [1.3.20 20261211 gjw]
++ Summarise what moved when a Pod move is cancelled [1.3.19 20261211 gjw]
 + Ask whether to add photos to the Pod or this device [1.3.18 20261211 gjw]
 + Add file time stamps, split large files, clear lint checks [1.3.17 20261210 gjw]
 + Upload media in chunks to avoid dropped connections [1.3.16 20261209 gjw]

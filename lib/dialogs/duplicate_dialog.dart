@@ -1,4 +1,5 @@
-/// Ask the user what to do with a photo or video that is already in the Pod.
+/// Ask the user what to do with a photo or video that is already in the Pod,
+/// or on this device.
 ///
 // Time-stamp: <Tuesday 2026-12-08 06:56:56 +1100 Graham Williams>
 ///
@@ -124,8 +125,9 @@ List<DuplicateRow> duplicateRows(
 }
 
 /// Tell the user that [incoming], a file they are adding, is an exact copy
-/// of [item], already in their Pod and catalogued as [inPod], and ask
-/// whether to merge the two.
+/// of [item], already in their Pod, or kept on this device, and catalogued
+/// as [inPod], and ask whether to merge the two. The dialogue says which of
+/// the two places the copy already there is in.
 ///
 /// The details of each copy are shown side by side, with what the photo
 /// will say once they are merged, and nothing is merged until the user says
@@ -153,13 +155,16 @@ Future<DuplicateAnswer> showDuplicateDialog(
     albums: albums,
   );
   var forAll = false;
+  final onDevice = item.isOnDevice;
+  final where = onDevice ? 'on this device' : 'in your Pod';
+  final there = onDevice ? 'On this device' : 'In your Pod';
 
   final choice = await showDialog<DuplicateChoice>(
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
         icon: const Icon(Icons.content_copy_outlined),
-        title: const Text('Already in your Pod'),
+        title: Text('Already $where'),
         content: SizedBox(
           width: 640,
           child: SingleChildScrollView(
@@ -169,14 +174,14 @@ Future<DuplicateAnswer> showDuplicateDialog(
               children: [
                 Text(
                   '"${incoming.name}" is an exact copy of '
-                  '"${item.name}", which is already in your Pod. Merging '
-                  'keeps only the photo already in your Pod, and gives it '
+                  '"${item.name}", which is already $where. Merging '
+                  'keeps only the photo already $where, and gives it '
                   'the details of both.',
                 ),
                 const Gap(16),
-                _Pictures(item: item, incoming: incomingPicture),
+                _Pictures(item: item, incoming: incomingPicture, there: there),
                 const Gap(16),
-                _Comparison(rows: rows),
+                _Comparison(rows: rows, there: there),
                 if (more) ...[
                   const Gap(8),
                   CheckboxListTile(
@@ -218,10 +223,19 @@ Future<DuplicateAnswer> showDuplicateDialog(
 /// The two copies side by side, as small pictures.
 
 class _Pictures extends StatelessWidget {
-  const _Pictures({required this.item, required this.incoming});
+  const _Pictures({
+    required this.item,
+    required this.incoming,
+    required this.there,
+  });
 
   final MediaItem item;
   final Uint8List? incoming;
+
+  /// Where the copy already there is, as a label: in the Pod, or on this
+  /// device.
+
+  final String there;
 
   static const double _size = 120;
 
@@ -232,7 +246,7 @@ class _Pictures extends StatelessWidget {
       spacing: 16,
       runSpacing: 8,
       children: [
-        _labelled(context, 'In your Pod', MediaThumbnail(item: item)),
+        _labelled(context, there, MediaThumbnail(item: item)),
         _labelled(
           context,
           'Being added',
@@ -267,9 +281,13 @@ class _Pictures extends StatelessWidget {
 /// window is too narrow for it.
 
 class _Comparison extends StatelessWidget {
-  const _Comparison({required this.rows});
+  const _Comparison({required this.rows, required this.there});
 
   final List<DuplicateRow> rows;
+
+  /// The heading for the copy already there: in the Pod, or on this device.
+
+  final String there;
 
   @override
   Widget build(BuildContext context) {
@@ -298,7 +316,7 @@ class _Comparison extends StatelessWidget {
             ),
             children: [
               cell('', heading),
-              cell('In your Pod', heading),
+              cell(there, heading),
               cell('Being added', heading),
               cell('After merging', heading),
             ],
