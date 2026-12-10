@@ -5,7 +5,8 @@ views your photos and videos locally on your device or in your own
 [Solid](https://solidproject.org) Pod. On your Solid Pod server of
 choice everything lives under `photopod/data/`, in ordinary image and
 video files that any other Solid application can read if you so
-choose.
+choose. PhotoPod is open source, and its source code is available on
+[GitHub](https://github.com/gjwgit/photopod).
 
 ## Sections
 

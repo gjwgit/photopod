@@ -292,7 +292,7 @@ class _AppScaffoldState extends State<AppScaffold> {
         🧭 Responsive navigation (rail ↔ drawer).
 
         For more information, visit the
-        [PhotoPod]($appRepo) GitHub repository and our
+        [PhotoPod]($appPage) web page and our
         [Australian Solid Community](https://solidcommunity.au) web site.
 
         ''',

@@ -62,6 +62,12 @@ const String appUrl = 'https://photopod.solidcommunity.au/';
 
 const String appRepo = 'https://github.com/gjwgit/photopod';
 
+/// The GitHub Pages site for the application, where the README is presented
+/// for users, and the page the INFO button on the login screen and the
+/// About dialogue open.
+
+const String appPage = 'https://gjwgit.github.io/photopod/';
+
 /// Application-wide Invite Others configuration shared by the AppBar share
 /// button and the App Info dialog so that users can invite others to set up
 /// their Pod and try PhotoPod.

@@ -32,6 +32,7 @@ Williams](https://togaware.com/graham.williams.html).
 
 ## 1.3 AI Tools - Face and Tag
 
++ Link INFO and About to the web page, note open source [1.3.21 20261211 gjw]
 + Say a duplicate is on this device when it is not in the Pod [1.3.20 20261211 gjw]
 + Summarise what moved when a Pod move is cancelled [1.3.19 20261211 gjw]
 + Ask whether to add photos to the Pod or this device [1.3.18 20261211 gjw]

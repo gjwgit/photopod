@@ -102,7 +102,7 @@ class App extends StatelessWidget {
           title: appTitle.replaceAll(' - ', '\n'),
           image: const AssetImage('assets/images/app_image.jpg'),
           logo: const AssetImage('assets/images/app_icon.png'),
-          link: appRepo,
+          link: appPage,
 
           // The client identifier has to be the URL the profile document is
           // actually served from, which is where PhotoPod's own
