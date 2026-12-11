@@ -157,6 +157,16 @@ MyApplication* my_application_new() {
   // the application to be recognized beyond its binary name.
   g_set_prgname(APPLICATION_ID);
 
+  // 20261211 gjw Prefer XWayland. Under Flutter 3.50 the Wayland embedder
+  // keeps a stale buffer scale when the window is resized or decorated after
+  // the engine starts, as window_manager does here, so on a scaled display
+  // the frame is drawn at half size in the top-left corner with the rest
+  // black (flutter/flutter#196476). Fixed on master by flutter/flutter#197763
+  // (3 Dec 2026), so remove once a stable release carries it. Wayland stays
+  // as the fallback where no X server is available. As for radiopod.
+
+  gdk_set_allowed_backends("x11,wayland");
+
   return MY_APPLICATION(g_object_new(my_application_get_type(),
                                      "application-id", APPLICATION_ID, "flags",
                                      G_APPLICATION_NON_UNIQUE, nullptr));

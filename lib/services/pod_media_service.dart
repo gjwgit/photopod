@@ -364,9 +364,19 @@ class PodMediaService {
 
   ///
   /// Where this device can hand solidpod a file to read from, which a browser
-  /// cannot, the file is stored in chunks; see [writeChunked]. A file stored
+  /// cannot, a file larger than [chunkedFrom] is stored in chunks; see
+  /// [writeChunked]. A smaller one would make only a single chunk, which
+  /// solidpod sends twice, the second time to seal its encryption, along
+  /// with half a dozen requests to set up the folder of chunks, so it is
+  /// sent once, whole, instead: about twice as quick for a typical phone
+  /// photo, and no more at risk of a dropped connection. A file stored
   /// whole that is being replaced, as on a rename, is written whole again, so
   /// that it keeps its key and stays shared with everyone it was.
+
+  /// The size above which a file is stored in chunks: solidpod's own chunk
+  /// size, below which a file makes only one chunk.
+
+  static const int chunkedFrom = 2 * 1024 * 1024;
 
   static Future<void> writeMedia({
     required String path,
@@ -374,7 +384,9 @@ class PodMediaService {
     required String name,
     bool overwrite = false,
   }) async {
-    if (TempFiles.isSupported && path.endsWith('.ttl')) {
+    if (TempFiles.isSupported &&
+        path.endsWith('.ttl') &&
+        bytes.length > chunkedFrom) {
       if (!overwrite) {
         return writeChunked(path: path, bytes: bytes, name: name);
       }

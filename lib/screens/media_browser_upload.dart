@@ -478,14 +478,31 @@ extension MediaBrowserUpload on MediaBrowserState {
     );
     if (onDevice) {
       await DeviceStore.write(path, file.bytes);
-    } else {
+      await _saveRenditions(path, file.name, file.renditions);
+      return;
+    }
+
+    // The renditions go up alongside the file rather than after it, so that
+    // one is encrypted while the other is on its way. They are encrypted
+    // with their folder's key, so they never touch the file of individual
+    // keys the file's own write adds to. Should the file fail, its
+    // renditions are taken away again.
+
+    final renditions = _saveRenditions(path, file.name, file.renditions);
+    try {
       await PodMediaService.writeMedia(
         path: path,
         bytes: file.bytes,
         name: file.name,
       );
+    } on Object {
+      await renditions;
+      await MediaRenditions.forget([
+        await MediaDuplicates.itemFor(CatalogEntry(path)),
+      ]);
+      rethrow;
     }
-    await _saveRenditions(path, file.name, file.renditions);
+    await renditions;
   }
 
   // When [file] was last changed on this device, or null where that cannot
