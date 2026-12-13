@@ -113,7 +113,26 @@ extension MediaBrowserBody on MediaBrowserState {
         Expanded(
           child: _buildDropTarget(
             context,
-            _buildContent(context, prefs, visible, sorted),
+
+            // The content always sits in the same Stack, with a thin bar
+            // over it while the album is read again, so that a reload after
+            // a move, a delete or Refresh keeps the grid, and with it where
+            // the user had scrolled to, rather than taking it down for a
+            // spinner and building it again at the top.
+            Stack(
+              children: [
+                Positioned.fill(
+                  child: _buildContent(context, prefs, visible, sorted),
+                ),
+                if (_isLoading && _unfiltered.isNotEmpty)
+                  const Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: LinearProgressIndicator(minHeight: 2),
+                  ),
+              ],
+            ),
           ),
         ),
 
@@ -138,7 +157,10 @@ extension MediaBrowserBody on MediaBrowserState {
     List<MediaItem> visible,
     List<MediaItem> all,
   ) {
-    if (_isLoading) {
+    // The spinner is shown only while there is nothing yet to show. Once
+    // there is, a reload keeps it in view; see the bar above it.
+
+    if (_isLoading && _unfiltered.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
 
