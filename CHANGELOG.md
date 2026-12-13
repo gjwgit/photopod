@@ -32,6 +32,7 @@ Williams](https://togaware.com/graham.williams.html).
 
 ## 1.3 AI Tools - Face and Tag
 
++ Keep photos in the browser without login, warn of loss [1.3.30 20261213 gjw]
 + Show a spinner, not the drop page, while photos load [1.3.29 20261213 gjw]
 + Use solidpod 2.1.3 for quicker opening of photos [1.3.28 20261213 gjw]
 + Keep the scroll position when the album reloads [1.3.27 20261213 gjw]

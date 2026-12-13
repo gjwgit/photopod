@@ -32,6 +32,7 @@ import 'package:photopod/constants/media.dart';
 import 'package:photopod/models/albums.dart';
 import 'package:photopod/models/media_item.dart';
 import 'package:photopod/models/photo_metadata.dart';
+import 'package:photopod/services/device_store.dart' show DeviceFiles;
 import 'package:photopod/services/shared_with_me.dart' show webIdLabel;
 import 'package:photopod/utils/formatting.dart';
 
@@ -66,7 +67,10 @@ List<(String, String)> podDetails(MediaItem item, Albums albums) {
     (
       'Storage',
       item.isOnDevice
-          ? 'Kept on this device only, in PhotoPod\'s own folder'
+          ? DeviceFiles.inBrowser
+                ? 'Kept in this browser only, and lost if its site data is '
+                      'cleared'
+                : 'Kept on this device only, in PhotoPod\'s own folder'
           : item.isEncrypted
           ? 'Encrypted with your security key'
           : 'Plain, unencrypted resource',

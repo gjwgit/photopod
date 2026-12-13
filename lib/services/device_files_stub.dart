@@ -28,13 +28,16 @@ library;
 
 import 'dart:typed_data';
 
-/// A browser has no folder of its own for PhotoPod to keep photos in, so the
-/// web build keeps everything in the Pod. See device_files_io.dart.
+/// A platform with neither files nor a browser's store has nowhere for
+/// PhotoPod to keep photos, so it keeps everything in the Pod. See
+/// device_files_io.dart and device_files_web.dart.
 
 class DeviceFiles {
   DeviceFiles._();
 
   static const bool isSupported = false;
+
+  static const bool inBrowser = false;
 
   static Never _unsupported() =>
       throw UnsupportedError('A browser has no folder to keep photos in.');

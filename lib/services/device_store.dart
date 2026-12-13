@@ -30,7 +30,8 @@ import 'dart:typed_data';
 import 'package:photopod/constants/media.dart';
 import 'package:photopod/models/media_item.dart';
 import 'package:photopod/services/device_files_stub.dart'
-    if (dart.library.io) 'package:photopod/services/device_files_io.dart';
+    if (dart.library.io) 'package:photopod/services/device_files_io.dart'
+    if (dart.library.js_interop) 'package:photopod/services/device_files_web.dart';
 import 'package:photopod/services/media_catalog.dart';
 import 'package:photopod/services/media_names.dart' show randomFolderName;
 import 'package:photopod/services/media_store.dart'
@@ -38,6 +39,7 @@ import 'package:photopod/services/media_store.dart'
 
 export 'package:photopod/services/device_files_stub.dart'
     if (dart.library.io) 'package:photopod/services/device_files_io.dart'
+    if (dart.library.js_interop) 'package:photopod/services/device_files_web.dart'
     show DeviceFiles;
 
 /// PhotoPod works without a Pod: photos and videos added before anyone logs

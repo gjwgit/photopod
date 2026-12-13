@@ -264,7 +264,18 @@ extension MediaBrowserUpload on MediaBrowserState {
     final onDevice = toDevice ?? _loggedOut;
     if (!onDevice && !await _ensureSecurityKey(context)) return;
     if (!context.mounted) return;
-    final where = onDevice ? 'this device' : 'your Pod';
+    if (onDevice && !await _warnOfBrowserStorage(context)) return;
+    if (!context.mounted) return;
+    final where = onDevice
+        ? DeviceFiles.inBrowser
+              ? 'this browser'
+              : 'this device'
+        : 'your Pod';
+    final at = onDevice
+        ? DeviceFiles.inBrowser
+              ? 'in this browser'
+              : 'on this device'
+        : 'in your Pod';
 
     final favourites = context.read<Favourites>();
     final albums = context.read<Albums>();
@@ -441,7 +452,7 @@ extension MediaBrowserUpload on MediaBrowserState {
 
     if (merged > 0 || skipped > 0) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text(_duplicatesReport(merged, skipped, where))),
+        SnackBar(content: Text(_duplicatesReport(merged, skipped, at))),
       );
     }
 
@@ -476,10 +487,10 @@ extension MediaBrowserUpload on MediaBrowserState {
   // A sentence on how many duplicates were [merged] into the photos already
   // in the Pod, and how many were [skipped].
 
-  static String _duplicatesReport(int merged, int skipped, String where) {
+  static String _duplicatesReport(int merged, int skipped, String at) {
     String count(int n) => n == 1 ? 'One duplicate was' : '$n duplicates were';
     return [
-      if (merged > 0) '${count(merged)} merged into what is already on $where.',
+      if (merged > 0) '${count(merged)} merged into what is already $at.',
       if (skipped > 0) '${count(skipped)} not added.',
     ].join(' ');
   }
@@ -506,6 +517,67 @@ extension MediaBrowserUpload on MediaBrowserState {
       renditions: renditions,
       when: when,
     );
+  }
+
+  // The preference that records the user has been told photos kept in a
+  // browser can be lost; see [_warnOfBrowserStorage].
+
+  static const String _warnedOfBrowserKey = 'warnedOfBrowserStorage';
+
+  // The first time photos are to be kept in a browser rather than in a Pod,
+  // say that the browser can delete them: when its site data is cleared, on
+  // its own when the disk runs short, and in Safari after a week without a
+  // visit. Returns whether to go ahead. The user is told once, remembered
+  // in the browser's own preferences, so that clearing the site's data,
+  // which takes the photos with it, also brings the warning back.
+
+  Future<bool> _warnOfBrowserStorage(BuildContext context) async {
+    if (!DeviceFiles.inBrowser) return true;
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_warnedOfBrowserKey) ?? false) return true;
+    if (!context.mounted) return false;
+
+    final keep = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        constraints: messageDialogConstraints,
+        icon: Icon(
+          Icons.warning_amber_rounded,
+          color: Theme.of(context).colorScheme.error,
+        ),
+        title: const Text('Photos kept in this browser can be lost'),
+        content: const SingleChildScrollView(
+          child: Text(
+            'Without a Pod, PhotoPod keeps your photos and videos in this '
+            'browser\'s own storage, on this computer only. The browser can '
+            'delete them:\n\n'
+            '•  when you clear its browsing or site data, or a clean-up tool '
+            'does;\n'
+            '•  on its own, when the disk is running short of space;\n'
+            '•  in Safari, after 7 days without a visit to PhotoPod, unless '
+            'it has been added to the Dock or Home Screen.\n\n'
+            'To keep your photos permanently, log in to your Pod and move '
+            'them into it, where they are kept safe, encrypted and private. '
+            'Or install the PhotoPod app on your device, which keeps them in '
+            'a folder of its own on the device rather than in the browser. '
+            'Either way, keep the originals elsewhere until then.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Keep in this browser'),
+          ),
+        ],
+      ),
+    );
+    if (keep != true) return false;
+    await prefs.setBool(_warnedOfBrowserKey, true);
+    return true;
   }
 
   // How many files' places in the Pod are chosen, and keys registered,

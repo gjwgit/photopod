@@ -45,6 +45,11 @@ class DeviceFiles {
 
   static const bool isSupported = true;
 
+  /// Whether what is kept here is kept in a browser; see
+  /// device_files_web.dart.
+
+  static const bool inBrowser = false;
+
   static String? _root;
 
   /// Keep everything under [root] instead, as the tests do.

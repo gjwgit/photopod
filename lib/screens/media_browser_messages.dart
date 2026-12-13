@@ -101,6 +101,17 @@ extension MediaBrowserMessages on MediaBrowserState {
                     !_loggedOut
                         ? 'Drag them from your desktop to add them to your '
                               'album, encrypted and kept private in your Pod.'
+                        : DeviceFiles.inBrowser
+                        ? 'Drag them from your desktop to add them to your '
+                              'album. They are kept in this browser, and '
+                              'everything works without logging in, but '
+                              'clearing the browser\'s site data removes '
+                              'them.\n\n'
+                              'Log in to your Pod to keep them permanently, '
+                              'encrypted and private, where you can share '
+                              'them and have AI find the people in them and '
+                              'tag them, or install the PhotoPod app to keep '
+                              'them on your device.'
                         : DeviceStore.isSupported
                         ? 'Drag them from your desktop to add them to your '
                               'album. They are kept on this device, and '
