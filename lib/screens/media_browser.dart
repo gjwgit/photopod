@@ -36,7 +36,6 @@ import 'package:gap/gap.dart';
 import 'package:markdown_tooltip/markdown_tooltip.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:solidpod/solidpod.dart'
     show KeyManager, PathType, isUserLoggedIn, prepareEncryptionKeys;
 import 'package:solidui/solidui.dart'
@@ -46,6 +45,8 @@ import 'package:photopod/constants/app.dart';
 import 'package:photopod/constants/media.dart';
 import 'package:photopod/dialogs/album_name_dialog.dart';
 import 'package:photopod/dialogs/analyser_choice_dialog.dart';
+import 'package:photopod/dialogs/browser_storage_dialog.dart';
+import 'package:photopod/dialogs/destination_dialog.dart';
 import 'package:photopod/dialogs/download_media.dart';
 import 'package:photopod/dialogs/duplicate_dialog.dart';
 import 'package:photopod/dialogs/info_dialog.dart';

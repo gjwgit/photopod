@@ -32,6 +32,7 @@ Williams](https://togaware.com/graham.williams.html).
 
 ## 1.3 AI Tools - Face and Tag
 
++ Move the storage dialogs to their own files, clear lint [1.3.31 20261213 gjw]
 + Keep photos in the browser without login, warn of loss [1.3.30 20261213 gjw]
 + Show a spinner, not the drop page, while photos load [1.3.29 20261213 gjw]
 + Use solidpod 2.1.3 for quicker opening of photos [1.3.28 20261213 gjw]
