@@ -158,9 +158,14 @@ extension MediaBrowserBody on MediaBrowserState {
     List<MediaItem> all,
   ) {
     // The spinner is shown only while there is nothing yet to show. Once
-    // there is, a reload keeps it in view; see the bar above it.
+    // there is, a reload keeps it in view; see the bar above it. Before the
+    // album has been read even once, as at startup, an empty list says only
+    // that it is still to come, so the spinner shows rather than the page
+    // for an empty album flashing up before the photos appear.
 
-    if (_isLoading && _unfiltered.isEmpty) {
+    final unread =
+        context.read<MediaIndex>().scannedAt == null && _errorText == null;
+    if ((_isLoading || unread) && _unfiltered.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
 
