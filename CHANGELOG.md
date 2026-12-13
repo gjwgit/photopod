@@ -32,6 +32,7 @@ Williams](https://togaware.com/graham.williams.html).
 
 ## 1.3 AI Tools - Face and Tag
 
++ Use solidpod 2.1.3 for quicker opening of photos [1.3.28 20261213 gjw]
 + Keep the scroll position when the album reloads [1.3.27 20261213 gjw]
 + Merge exact duplicates when moving to or from the Pod [1.3.26 20261213 gjw]
 + Use solidpod 2.1.2, drop the XWayland workaround [1.3.25 20261213 gjw]
