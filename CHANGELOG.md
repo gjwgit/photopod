@@ -32,6 +32,7 @@ Williams](https://togaware.com/graham.williams.html).
 
 ## 1.3 AI Tools - Face and Tag
 
++ Register upload keys twenty at a time for large Pods [1.3.24 20261213 gjw]
 + Fix logging in from the web app run locally [1.3.23 20261212 gjw]
 + Quicker Pod uploads, fill the window on scaled Wayland [1.3.22 20261211 gjw]
 + Link INFO and About to the web page, note open source [1.3.21 20261211 gjw]

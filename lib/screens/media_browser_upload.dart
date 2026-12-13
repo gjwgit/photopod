@@ -237,6 +237,15 @@ extension MediaBrowserUpload on MediaBrowserState {
   /// whether to merge them, keeping only the photo already there; see
   /// [showDuplicateDialog]. The progress spinner is taken down while they
   /// decide, and put up again for the rest of the files.
+  ///
+  /// Every file in the Pod has an encryption key of its own, and all of them
+  /// are kept in one file there, read and written whole each time a key is
+  /// added. So when several files go up, their places in the Pod are chosen
+  /// and their keys registered [_reserveAhead] at a time, in one go, before
+  /// they are read. Each file still goes up as soon as it is read, so a
+  /// cancel or a duplicate is dealt with just as it would be otherwise. A
+  /// file that does not go up in the end, being a duplicate, failing, or
+  /// coming after a cancel, leaves its key unused, which does no harm.
 
   ///
   /// With [toDevice], or by default without a login, the files are kept on
@@ -278,14 +287,49 @@ extension MediaBrowserUpload on MediaBrowserState {
     var cancelled = false;
     void cancel() => cancelled = true;
 
-    Future<void> store(_Prepared file) async {
-      await _store(file, onDevice: onDevice);
+    // The places in the Pod chosen, and their keys registered, ahead of the
+    // files to go there, by where each file comes in [files], and how far
+    // through [files] that has been done.
+
+    final reserved = <int, String>{};
+    var reservedTo = 0;
+
+    // Choose places in the Pod for the next [_reserveAhead] photos and videos
+    // from [from] on, and register all their keys in one go. Should that
+    // fail, each file registers its own key as it goes up instead.
+
+    Future<void> reserveFrom(int from) async {
+      final paths = <int, String>{};
+      var i = from;
+      while (i < files.length && paths.length < _reserveAhead) {
+        if (kindOf(files[i].name) != null) paths[i] = '';
+        i++;
+      }
+      reservedTo = i;
+      if (paths.isEmpty) return;
+      try {
+        for (final at in paths.keys) {
+          paths[at] = await MediaStore.newPath(safeFileName(files[at].name));
+        }
+        await prepareEncryptionKeys(
+          paths.values.toList(),
+          pathType: PathType.relativeToPod,
+        );
+        reserved.addAll(paths);
+      } on Object catch (e) {
+        debugPrint('PhotoPod: could not register keys ahead of upload: $e');
+      }
+    }
+
+    Future<void> store(_Prepared file, int at) async {
+      await _store(file, onDevice: onDevice, path: reserved.remove(at));
       if (file.name != file.upload.name) renamed[file.upload.name] = file.name;
       added++;
     }
 
     Future<void> settle(
       _Prepared file,
+      int at,
       CatalogEntry inPod,
       DuplicateChoice choice,
     ) async {
@@ -294,7 +338,7 @@ extension MediaBrowserUpload on MediaBrowserState {
           await MediaCatalog.mergeInto(inPod.path, file.entry);
           merged++;
         case DuplicateChoice.keepBoth:
-          await store(file);
+          await store(file, at);
         case DuplicateChoice.skip:
           skipped++;
       }
@@ -318,11 +362,15 @@ extension MediaBrowserUpload on MediaBrowserState {
               progress.value =
                   'Adding ${next + 1} of ${files.length} to $where...';
             }
+            final at = next;
             final upload = files[next++];
             try {
               if (kindOf(upload.name) == null) {
                 failed[upload.name] = 'not a photo or video PhotoPod supports';
                 continue;
+              }
+              if (!onDevice && files.length > 1 && at >= reservedTo) {
+                await reserveFrom(at);
               }
               final file = await _prepare(upload);
               final inPod = await MediaDuplicates.find(
@@ -331,11 +379,11 @@ extension MediaBrowserUpload on MediaBrowserState {
                 taken: file.when,
               );
               if (inPod == null) {
-                await store(file);
+                await store(file, at);
               } else if (always == null) {
                 return (file: file, inPod: inPod);
               } else {
-                await settle(file, inPod, always);
+                await settle(file, at, inPod, always);
               }
             } on Object catch (e) {
               failed[upload.name] = '$e';
@@ -345,6 +393,10 @@ extension MediaBrowserUpload on MediaBrowserState {
         },
       );
       if (found == null || !context.mounted) break;
+
+      // The file asked about is the one the loop last took.
+
+      final foundAt = next - 1;
 
       final item = await MediaDuplicates.itemFor(found.inPod);
       if (!context.mounted) break;
@@ -371,7 +423,7 @@ extension MediaBrowserUpload on MediaBrowserState {
           answer.choice == DuplicateChoice.merge
               ? 'Merging...'
               : 'Adding to $where...',
-          () => settle(found.file, found.inPod, answer.choice),
+          () => settle(found.file, foundAt, found.inPod, answer.choice),
         );
       } on Object catch (e) {
         failed[found.file.upload.name] = '$e';
@@ -456,11 +508,21 @@ extension MediaBrowserUpload on MediaBrowserState {
     );
   }
 
-  // Put [file] into the store under a fresh random name: the one in the Pod,
-  // or with [onDevice], the one on this device.
+  // How many files' places in the Pod are chosen, and keys registered,
+  // together; see [_upload].
 
-  static Future<void> _store(_Prepared file, {required bool onDevice}) async {
-    final path = onDevice
+  static const int _reserveAhead = 20;
+
+  // Put [file] into the store under a fresh random name, or at [path] when
+  // one was chosen for it ahead of time: in the Pod, or with [onDevice], on
+  // this device.
+
+  static Future<void> _store(
+    _Prepared file, {
+    required bool onDevice,
+    String? path,
+  }) async {
+    path ??= onDevice
         ? DeviceStore.newPath(file.name)
         : await MediaStore.newPath(file.name);
 

@@ -165,7 +165,7 @@ MyApplication* my_application_new() {
   // (3 Dec 2026), so remove once a stable release carries it. Wayland stays
   // as the fallback where no X server is available. As for radiopod.
 
-  gdk_set_allowed_backends("x11,wayland");
+  // gdk_set_allowed_backends("x11,wayland");
 
   return MY_APPLICATION(g_object_new(my_application_get_type(),
                                      "application-id", APPLICATION_ID, "flags",

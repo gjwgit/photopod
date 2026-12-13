@@ -36,7 +36,8 @@ import 'package:gap/gap.dart';
 import 'package:markdown_tooltip/markdown_tooltip.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:solidpod/solidpod.dart' show KeyManager, isUserLoggedIn;
+import 'package:solidpod/solidpod.dart'
+    show KeyManager, PathType, isUserLoggedIn, prepareEncryptionKeys;
 import 'package:solidui/solidui.dart'
     show SolidAuthHandler, getKeyFromUserIfRequired;
 
