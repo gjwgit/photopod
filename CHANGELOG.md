@@ -32,6 +32,7 @@ Williams](https://togaware.com/graham.williams.html).
 
 ## 1.3 AI Tools - Face and Tag
 
++ Warn of browser storage loss on a move to this browser [1.3.33 20261214 gjw]
 + Template v0.8.16, skip generated code in CI unused files [1.3.32 20261213 gjw]
 + Move the storage dialogs to their own files, clear lint [1.3.31 20261213 gjw]
 + Keep photos in the browser without login, warn of loss [1.3.30 20261213 gjw]

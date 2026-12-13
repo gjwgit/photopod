@@ -107,12 +107,13 @@ extension MediaBrowserDevice on MediaBrowserState {
     final subject = items.length == 1
         ? '"${items.first.name}"'
         : MediaBrowserBackup._countOf(items.length).toLowerCase();
+    final here = DeviceFiles.inBrowser ? 'this browser' : 'this device';
     final confirmed = await showConfirmDialog(
       context,
-      title: 'Move to this device?',
+      title: 'Move to $here?',
       message:
-          '$subject will be moved out of your Pod and kept on this device '
-          'only, where only this device can see '
+          '$subject will be moved out of your Pod and kept in $here '
+          'only, where only $here can see '
           '${items.length == 1 ? 'it' : 'them'}. Anyone '
           '${items.length == 1 ? 'it was' : 'they were'} shared with will '
           'no longer have ${items.length == 1 ? 'it' : 'them'}. The people '
@@ -124,6 +125,12 @@ extension MediaBrowserDevice on MediaBrowserState {
       destructive: false,
     );
     if (!confirmed || !context.mounted) return;
+
+    // In a browser, warn once that what is kept there can be lost, as for
+    // an upload kept there.
+
+    if (!await warnOfBrowserStorage(context)) return;
+    if (!context.mounted) return;
     if (!await _ensureSecurityKey(context)) return;
     if (!context.mounted) return;
 
@@ -131,11 +138,11 @@ extension MediaBrowserDevice on MediaBrowserState {
     final moved = await _move(
       context,
       items,
-      doing: 'Moving to this device',
-      failedTitle: 'Some items were not moved to this device',
+      doing: 'Moving to $here',
+      failedTitle: 'Some items were not moved to $here',
       from: 'in your Pod',
-      to: 'this device',
-      at: 'on this device',
+      to: here,
+      at: DeviceFiles.inBrowser ? 'in this browser' : 'on this device',
       move: DeviceMoves.toDevice,
     );
 

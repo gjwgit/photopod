@@ -61,16 +61,16 @@ Future<bool> warnOfBrowserStorage(BuildContext context) async {
       title: const Text('Photos kept in this browser can be lost'),
       content: const SingleChildScrollView(
         child: Text(
-          'Without a Pod, PhotoPod keeps your photos and videos in this '
-          'browser\'s own storage, on this computer only. The browser can '
-          'delete them:\n\n'
+          'Photos and videos not kept in a Pod are kept in this browser\'s '
+          'own storage, on this computer only. The browser can delete '
+          'them:\n\n'
           '•  when you clear its browsing or site data, or a clean-up tool '
           'does;\n'
           '•  on its own, when the disk is running short of space;\n'
           '•  in Safari, after 7 days without a visit to PhotoPod, unless '
           'it has been added to the Dock or Home Screen.\n\n'
-          'To keep your photos permanently, log in to your Pod and move '
-          'them into it, where they are kept safe, encrypted and private. '
+          'To keep your photos permanently, keep them in your Pod, logging '
+          'in if need be, where they are safe, encrypted and private. '
           'Or install the PhotoPod app on your device, which keeps them in '
           'a folder of its own on the device rather than in the browser. '
           'Either way, keep the originals elsewhere until then.',
