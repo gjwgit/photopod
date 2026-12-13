@@ -201,6 +201,32 @@ class MediaDuplicates {
     );
   }
 
+  /// The catalog entry of an exact copy, by its digest [hash], of a file
+  /// that is still there: kept [onDevice], or with it false, in the Pod.
+  /// The file at [except], the one being compared, is never its own copy.
+  /// Null when there is none.
+  ///
+  /// Only files whose digest is in the catalog are compared, without
+  /// fetching any, as when files are moved; every file added since digests
+  /// were kept has one, and every one looked at for a duplicate since.
+
+  static Future<CatalogEntry?> copyOf(
+    String hash, {
+    required bool onDevice,
+    required String except,
+  }) async {
+    await MediaCatalog.ensureLoaded();
+    for (final entry in MediaCatalog.entries.toList()) {
+      if (entry.path == except ||
+          entry.hash != hash ||
+          isDevicePath(entry.path) != onDevice) {
+        continue;
+      }
+      if (await _exists(entry.path)) return entry;
+    }
+    return null;
+  }
+
   static Future<bool> _exists(String path) async {
     try {
       if (isDevicePath(path)) return await DeviceStore.exists(path);

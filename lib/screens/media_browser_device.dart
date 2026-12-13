@@ -88,6 +88,7 @@ extension MediaBrowserDevice on MediaBrowserState {
       failedTitle: 'Some items were not moved into your Pod',
       from: 'on this device',
       to: 'your Pod',
+      at: 'in your Pod',
       move: DeviceMoves.toPod,
     );
   }
@@ -134,6 +135,7 @@ extension MediaBrowserDevice on MediaBrowserState {
       failedTitle: 'Some items were not moved to this device',
       from: 'in your Pod',
       to: 'this device',
+      at: 'on this device',
       move: DeviceMoves.toDevice,
     );
 
@@ -143,11 +145,12 @@ extension MediaBrowserDevice on MediaBrowserState {
     await sharing.forget(moved.keys);
   }
 
-  // Move [items] with [move], from [from] to [to], showing how far it has
-  // got, then have the hearts and the albums follow them, and report what
-  // could not be moved. A move the user cancelled is summed up: how many
-  // moved, how many could not be, and how many were left where they were.
-  // Returns the moves made.
+  // Move [items] with [move], from [from] to [to], where they will be [at],
+  // showing how far it has got, then have the hearts and the albums follow
+  // them, and report what could not be moved. A move the user cancelled is
+  // summed up: how many moved, how many could not be, and how many were left
+  // where they were. Those already [at] [to] as an exact copy are merged
+  // into it, and said so. Returns the moves made.
 
   Future<Map<String, String>> _move(
     BuildContext context,
@@ -156,6 +159,7 @@ extension MediaBrowserDevice on MediaBrowserState {
     required String failedTitle,
     required String from,
     required String to,
+    required String at,
     required Future<DeviceMoveResult> Function(
       List<MediaItem> items, {
       void Function(int done, int total)? progress,
@@ -189,6 +193,7 @@ extension MediaBrowserDevice on MediaBrowserState {
       result = (
         moves: const <String, String>{},
         failed: {for (final item in items) item: '$e'},
+        merged: const <String>{},
       );
     } finally {
       progress.dispose();
@@ -202,10 +207,23 @@ extension MediaBrowserDevice on MediaBrowserState {
 
     // What the analysers found in each photo goes with it, either way. The
     // catalog's copy, which Get Info and the filter read, was carried
-    // across with the photo itself.
+    // across with the photo itself. A photo merged into a copy that has
+    // been looked at already keeps what was found in that copy, so as not
+    // to lose the names given to its faces; what was found in the photo
+    // merged is forgotten with it.
 
     for (final section in analysed) {
-      await section.retarget(result.moves);
+      final follow = <String, String>{};
+      final forget = <MediaItem>[];
+      for (final MapEntry(key: old, value: now) in result.moves.entries) {
+        if (result.merged.contains(old) && section.holdsAnythingFor(now)) {
+          forget.addAll(items.where((item) => item.path == old));
+        } else {
+          follow[old] = now;
+        }
+      }
+      await section.retarget(follow);
+      if (forget.isNotEmpty) await section.forget(forget);
     }
     index.invalidate();
     await reload();
@@ -213,8 +231,27 @@ extension MediaBrowserDevice on MediaBrowserState {
     if (!context.mounted) return result.moves;
 
     if (cancelled) {
-      await _showMoveCancelled(context, items.length, result, from, to);
-    } else if (result.failed.isNotEmpty) {
+      await _showMoveCancelled(context, items.length, result, from, to, at);
+      return result.moves;
+    }
+
+    // A photo merged rather than moved no longer shows twice, which is
+    // worth saying, so that it is not taken to have gone missing.
+
+    final merged = result.merged.length;
+    if (merged > 0) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(
+            '${merged == 1 ? 'One was' : '$merged were'} already $at, so '
+            '${merged == 1 ? 'it was' : 'they were'} merged into the copy '
+            'there rather than added again.',
+          ),
+        ),
+      );
+    }
+
+    if (result.failed.isNotEmpty) {
       await showErrorDialog(
         context,
         failedTitle,
@@ -237,14 +274,19 @@ extension MediaBrowserDevice on MediaBrowserState {
     DeviceMoveResult result,
     String from,
     String to,
+    String at,
   ) {
     String count(int n) => MediaBrowserBackup._countOf(n).toLowerCase();
     final moved = result.moves.length;
+    final merged = result.merged.length;
     final failed = result.failed.length;
     final left = total - moved - failed;
 
     final lines = [
       '${moved == 0 ? 'Nothing' : count(moved)} moved to $to.',
+      if (merged > 0)
+        '${merged == 1 ? 'Of these, one was' : 'Of these, $merged were'} '
+            'already $at, and merged into the copy there.',
       if (failed > 0) '${count(failed)} could not be moved, and stayed $from.',
       if (left > 0) '${count(left)} not moved, and still $from.',
     ];

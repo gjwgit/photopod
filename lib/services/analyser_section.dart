@@ -140,6 +140,10 @@ abstract class AnalyserSection extends ChangeNotifier {
   @protected
   Iterable<String> get knownPaths;
 
+  /// Whether anything has been found, or looked for, in the photo at [path].
+
+  bool holdsAnythingFor(String path) => knownPaths.contains(path);
+
   /// Forget the photos not in [paths], returning whether any went.
 
   @protected
