@@ -166,8 +166,17 @@ it has.
 PhotoPod does not ask anyone to log in before they can look around. A
 visitor goes straight into the app and lands on an empty Library, ready
 for photos and videos to be dragged onto it. Dropping some, or choosing
-them with the picker, asks the visitor to log in first, since PhotoPod
-keeps them in their own Pod.
+them with the picker, does not need a login either: until the visitor
+logs in, PhotoPod keeps them in the browser's own storage, on that
+computer only.
+
+The first time photos are kept this way PhotoPod warns that the browser
+can delete them: when its site data is cleared, on its own when the
+disk runs short, and in Safari after seven days without a visit
+(unless PhotoPod has been added to the Dock or Home Screen). To
+keep them permanently the visitor logs in and keeps them in their Pod,
+encrypted and private, or installs the app, which keeps them in a
+folder of its own on the device.
 
 The photos in `test/fixtures/samples/` are used by the tests only and are
 not bundled with the app. Each is from Wikimedia Commons and is in the
