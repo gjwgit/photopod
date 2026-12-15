@@ -1,6 +1,6 @@
-/// The albums, each opening out into a row of its photos and videos.
+/// The albums, each opening out into rows of its photos and videos.
 ///
-// Time-stamp: <Tuesday 2026-12-08 06:56:56 +1100 Graham Williams>
+// Time-stamp: <Wednesday 2026-12-16 10:00:00 +1100 Graham Williams>
 ///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
@@ -24,6 +24,8 @@
 /// Authors: Tony Chen
 
 library;
+
+import 'dart:math' as math;
 
 import 'package:markdown_tooltip/markdown_tooltip.dart';
 import 'package:material_ui/material_ui.dart';
@@ -90,17 +92,18 @@ class AlbumEntry {
   String get displayName => title ?? name;
 }
 
-/// Every album as a collapsible row.
+/// Every album as a title bar that opens out into its photos and videos.
 ///
-/// An opened album shows its photos and videos as one row of tiles that
-/// scrolls sideways, so that a long album never pushes the next album off the
-/// bottom of the window. The tiles behave exactly as they do in the Library:
-/// a click selects and a double click previews, or on a phone or tablet a
-/// tap previews, and the heart is there on hover.
+/// An opened album shows its photos and videos as rows of tiles filling the
+/// width, as the Library does, and the whole list scrolls up and down. Only
+/// the rows in view are built, so a long album costs no more than a short
+/// one until it is scrolled through. The tiles behave exactly as they do in
+/// the Library: a click selects and a double click previews, or on a phone or
+/// tablet a tap previews, and the heart is there on hover.
 /// Each tile in one of the user's own albums also has a button to take it out
 /// of its album.
 
-class AlbumList extends StatelessWidget {
+class AlbumList extends StatefulWidget {
   const AlbumList({
     super.key,
     required this.albums,
@@ -191,36 +194,167 @@ class AlbumList extends StatelessWidget {
   final void Function(String album) onDecline;
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.only(bottom: 24),
-    children: [
-      for (final album in albums)
-        _AlbumTile(
-          // Keyed by name so that an album stays open, or closed, when one
-          // above it is added, renamed or removed.
-          key: ValueKey(album.id),
-          album: album,
-          list: this,
-        ),
-    ],
-  );
+  State<AlbumList> createState() => _AlbumListState();
 }
 
-class _AlbumTile extends StatelessWidget {
-  const _AlbumTile({super.key, required this.album, required this.list});
+/// One line of the list: an album's title bar, the note in an empty album,
+/// or a row of an album's tiles.
+
+typedef _AlbumLine = ({AlbumEntry album, List<MediaItem>? row, bool last});
+
+class _AlbumListState extends State<AlbumList> {
+  // The albums opened out, by id, so that an album stays open, or closed,
+  // when one above it is added, renamed or removed.
+
+  final Set<String> _open = {};
+
+  static const double _spacing = 4;
+  static const double _side = 12;
+
+  void _toggle(String id) => setState(() {
+    if (!_open.remove(id)) _open.add(id);
+  });
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final tile = widget.tileExtent;
+      final perRow = math.max(
+        1,
+        ((constraints.maxWidth - 2 * _side + _spacing) / (tile + _spacing))
+            .floor(),
+      );
+
+      final lines = <_AlbumLine>[];
+      for (final album in widget.albums) {
+        lines.add((album: album, row: null, last: false));
+        if (!_open.contains(album.id)) continue;
+        final items = album.items;
+        if (items.isEmpty) {
+          lines.add((album: album, row: const [], last: true));
+          continue;
+        }
+        for (var start = 0; start < items.length; start += perRow) {
+          final end = math.min(start + perRow, items.length);
+          lines.add((
+            album: album,
+            row: items.sublist(start, end),
+            last: end == items.length,
+          ));
+        }
+      }
+
+      return ListView.builder(
+        padding: const EdgeInsets.only(bottom: 24),
+        itemCount: lines.length,
+        itemBuilder: (context, index) {
+          final line = lines[index];
+          final album = line.album;
+          final row = line.row;
+          if (row == null) {
+            return _AlbumHeader(
+              key: ValueKey(album.id),
+              album: album,
+              list: widget,
+              open: _open.contains(album.id),
+              onToggle: () => _toggle(album.id),
+            );
+          }
+          if (row.isEmpty) return _buildEmpty(album);
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              _side,
+              0,
+              _side,
+              line.last ? _side : _spacing,
+            ),
+            child: _buildRow(album, row, tile),
+          );
+        },
+      );
+    },
+  );
+
+  Widget _buildEmpty(AlbumEntry album) => Padding(
+    padding: const EdgeInsets.fromLTRB(_side, 0, _side, _side),
+    child: ListTile(
+      dense: true,
+      title: Text(
+        album.isFromOthers
+            ? 'Nothing in this album has been shared with you yet.'
+            : album.isSystem
+            ? 'Nothing carries a heart yet. Tap the heart on any photo '
+                  'or video to bring it here.'
+            : 'This album is empty. Select photos or videos anywhere '
+                  'in PhotoPod and use Add to album to put them here.',
+      ),
+    ),
+  );
+
+  Widget _buildRow(AlbumEntry album, List<MediaItem> row, double tile) {
+    final list = widget;
+    return SizedBox(
+      height: tile,
+      child: Row(
+        children: [
+          for (final (index, item) in row.indexed) ...[
+            if (index > 0) const SizedBox(width: _spacing),
+            SizedBox(
+              width: tile,
+              child: MediaTile(
+                key: ValueKey(item.id),
+                item: item,
+                selected: list.isSelected(album.id, item),
+                sharedOut: list.isSharedOut?.call(item) ?? false,
+                showCheck: list.multiSelect && list.isSelected(album.id, item),
+                favourite: list.isFavourite(item),
+                onTap: () => list.onTap(album.id, item),
+                onActivate: () => list.onActivate(album.id, item),
+                onToggleFavourite: () => list.onToggleFavourite(item),
+                onInfo: list.onInfo == null ? null : () => list.onInfo!(item),
+                onRemoveFromAlbum: album.isFromOthers
+                    ? null
+                    : () => list.onRemoveFromAlbum(album.name, item),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// An album's title bar, which opens the album out, or closes it, when
+/// tapped.
+
+class _AlbumHeader extends StatelessWidget {
+  const _AlbumHeader({
+    super.key,
+    required this.album,
+    required this.list,
+    required this.open,
+    required this.onToggle,
+  });
 
   final AlbumEntry album;
   final AlbumList list;
+  final bool open;
+  final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context) {
     final n = album.items.length;
     final scheme = Theme.of(context).colorScheme;
 
-    return ExpansionTile(
+    return ListTile(
+      onTap: onToggle,
       // The arrow goes to the front so that the title bar's own buttons can
-      // sit at the end, where the arrow would otherwise be.
-      controlAffinity: ListTileControlAffinity.leading,
+      // sit at the end.
+      leading: AnimatedRotation(
+        turns: open ? 0.5 : 0,
+        duration: const Duration(milliseconds: 200),
+        child: const Icon(Icons.expand_more),
+      ),
       title: Row(
         children: [
           Icon(
@@ -256,54 +390,6 @@ class _AlbumTile extends StatelessWidget {
         '${album.isSharedOut ? ' · shared' : ''}',
       ),
       trailing: album.isFromOthers ? _buildDecline() : _buildActions(),
-      childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-      children: [
-        if (album.items.isEmpty)
-          ListTile(
-            dense: true,
-            title: Text(
-              album.isFromOthers
-                  ? 'Nothing in this album has been shared with you yet.'
-                  : album.isSystem
-                  ? 'Nothing carries a heart yet. Tap the heart on any photo '
-                        'or video to bring it here.'
-                  : 'This album is empty. Select photos or videos anywhere '
-                        'in PhotoPod and use Add to album to put them here.',
-            ),
-          )
-        else
-          SizedBox(
-            height: list.tileExtent,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: album.items.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 4),
-              itemBuilder: (context, index) {
-                final item = album.items[index];
-                return SizedBox(
-                  width: list.tileExtent,
-                  child: MediaTile(
-                    item: item,
-                    selected: list.isSelected(album.id, item),
-                    sharedOut: list.isSharedOut?.call(item) ?? false,
-                    showCheck:
-                        list.multiSelect && list.isSelected(album.id, item),
-                    favourite: list.isFavourite(item),
-                    onTap: () => list.onTap(album.id, item),
-                    onActivate: () => list.onActivate(album.id, item),
-                    onToggleFavourite: () => list.onToggleFavourite(item),
-                    onInfo: list.onInfo == null
-                        ? null
-                        : () => list.onInfo!(item),
-                    onRemoveFromAlbum: album.isFromOthers
-                        ? null
-                        : () => list.onRemoveFromAlbum(album.name, item),
-                  ),
-                );
-              },
-            ),
-          ),
-      ],
     );
   }
 

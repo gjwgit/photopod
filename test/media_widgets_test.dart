@@ -1031,13 +1031,14 @@ void main() {
       expect(deleted, 'Holiday');
     });
 
-    testWidgets('opens into a sideways row of tiles', (tester) async {
+    testWidgets('opens into rows of tiles that fill the width, as the '
+        'Library does, and closes again', (tester) async {
       await tester.pumpWidget(
         albumList(
           albums: [
             AlbumEntry(
               name: 'Holiday',
-              items: [_item('a.mp4'), _item('b.mp4'), _item('c.mp4')],
+              items: [for (var i = 0; i < 10; i++) _item('$i.mp4')],
             ),
           ],
         ),
@@ -1048,14 +1049,19 @@ void main() {
       await tester.tap(find.text('Holiday'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(MediaTile), findsNWidgets(3));
-      final row = tester.widget<ListView>(
-        find.descendant(
-          of: find.byType(ExpansionTile),
-          matching: find.byType(ListView),
-        ),
-      );
-      expect(row.scrollDirection, Axis.horizontal);
+      // Too many for one row of 100 pixel tiles, so they wrap onto a second
+      // row rather than running off to the side.
+
+      final tiles = find.byType(MediaTile);
+      expect(tiles, findsNWidgets(10));
+      final first = tester.getTopLeft(tiles.first);
+      final last = tester.getTopLeft(tiles.last);
+      expect(last.dy, greaterThan(first.dy));
+      expect(last.dx, lessThan(tester.getTopLeft(tiles.at(5)).dx));
+
+      await tester.tap(find.text('Holiday'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MediaTile), findsNothing);
     });
   });
 
