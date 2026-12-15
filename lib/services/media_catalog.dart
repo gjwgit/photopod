@@ -129,6 +129,24 @@ class MediaCatalog {
   // screen starts at once share one request.
 
   static String? _loadedFrom;
+
+  // Whether the catalog in the Pod has been read this session, which
+  // [invalidate] does not undo: the entries read stay in hand meanwhile.
+
+  static bool _podRead = false;
+
+  /// Whether the entries for the photos in the Pod are in hand, without
+  /// which a shared album must not be written as if its photos had none;
+  /// see [SharedDetails].
+
+  static bool get isPodRead => _podRead;
+
+  /// The entries the albums others have shared with the user carry for their
+  /// photos, by URL, set by [SharedWithMe] each time it reads them.
+
+  static Map<String, CatalogEntry> _shared = const {};
+
+  static set shared(Map<String, CatalogEntry> entries) => _shared = entries;
   static Future<void>? _loading;
 
   // Whether the entries for the photos kept on this device have been read
@@ -153,6 +171,7 @@ class MediaCatalog {
   /// The entry for the item at Pod-relative [path], if there is one.
 
   static CatalogEntry? entryOf(String path) {
+    if (path.contains('://')) return _shared[path];
     final entry = _entries[catalogKeyOf(path)];
     return entry?.path == path ? entry : null;
   }
@@ -219,6 +238,8 @@ class MediaCatalog {
       if (_loadedFrom != null) {
         _entries.removeWhere((_, entry) => !isDevicePath(entry.path));
         _loadedFrom = null;
+        _podRead = false;
+        _shared = const {};
       }
       return;
     }
@@ -664,5 +685,7 @@ class MediaCatalog {
       ..removeWhere((_, entry) => !isDevicePath(entry.path))
       ..addAll(_part(loaded, onDevice: false));
     _loadedFrom = url;
+    _podRead = true;
+    _changes.add(null);
   }
 }

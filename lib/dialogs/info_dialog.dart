@@ -165,7 +165,10 @@ class _InfoDialogState extends State<_InfoDialog> {
                     : 'On your Pod',
                 podDetails(widget.item, context.read<Albums>()),
               ),
-              if (_labellable) ..._buildLabels(context),
+              if (_labellable)
+                ..._buildLabels(context)
+              else
+                ..._buildSharedLabels(context),
               ..._buildPhotoSection(context),
             ],
           ),
@@ -239,6 +242,50 @@ class _InfoDialogState extends State<_InfoDialog> {
         photoLocation: _metadata?.coordinates,
         onChanged: _savePlace,
       ),
+      const Gap(20),
+    ];
+  }
+
+  // What the owner of a photo shared with the user says of it, carried with
+  // the album it came in, to be read but not changed.
+
+  List<Widget> _buildSharedLabels(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelLarge;
+    Widget chips(Iterable<String> labels, IconData icon) => Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final label in labels)
+          Chip(avatar: Icon(icon, size: 18), label: Text(label)),
+      ],
+    );
+    final title = _title?.text;
+    final place = _place?.name;
+    return [
+      if (title != null) ...[
+        const Gap(16),
+        Text('Title', style: style),
+        const Gap(8),
+        Text(title),
+      ],
+      if (_tags.isNotEmpty) ...[
+        const Gap(16),
+        Text('Tags', style: style),
+        const Gap(8),
+        chips(_tags.map((tag) => tag.label), Icons.sell_outlined),
+      ],
+      if (_faces.isNotEmpty) ...[
+        const Gap(16),
+        Text('People', style: style),
+        const Gap(8),
+        chips(_faces.map((face) => face.name), Icons.person_outline),
+      ],
+      if (place != null) ...[
+        const Gap(16),
+        Text('Place', style: style),
+        const Gap(8),
+        Text(place),
+      ],
       const Gap(20),
     ];
   }

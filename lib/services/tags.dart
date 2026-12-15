@@ -61,6 +61,11 @@ const _file = EncryptedJsonFile('tags.json');
 
 const String yourTagsCategory = 'Your tags';
 
+/// The category Tags files the tags on photos shared with the user under,
+/// as their owner gave them or kept them.
+
+const String sharedTagsCategory = 'Shared with you';
+
 /// One tag as Tags lists it, with every photo that carries it, the surest
 /// first.
 
@@ -135,10 +140,18 @@ class PhotoTags extends AnalyserSection {
         add(t.tag, t.category, item, t.score);
         shown.add(t.tag.toLowerCase());
       }
+      // A photo shared with the user carries every tag its owner kept on
+      // it, whoever gave it.
+
       for (final tag in entry?.tags ?? const <PhotoTag>[]) {
-        if (tag.source != userSource) continue;
+        if (tag.source != userSource && !item.isShared) continue;
         if (!shown.add(tag.label.toLowerCase())) continue;
-        add(tag.label, yourTagsCategory, item, 1);
+        add(
+          tag.label,
+          item.isShared ? sharedTagsCategory : yourTagsCategory,
+          item,
+          tag.confidence ?? 1,
+        );
       }
     }
 

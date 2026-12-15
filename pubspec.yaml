@@ -1,7 +1,7 @@
 name: photopod
 description: "PhotoPod - Privacy-first photo manager"
 publish_to: 'none'
-version: 1.3.36+58
+version: 1.3.37+59
 
 environment:
   sdk: ^3.11.3

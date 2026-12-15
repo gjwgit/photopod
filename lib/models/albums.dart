@@ -36,11 +36,15 @@ import 'package:photopod/constants/media.dart';
 import 'package:photopod/models/media_item.dart';
 import 'package:photopod/services/device_store.dart';
 import 'package:photopod/services/encrypted_json_file.dart';
+import 'package:photopod/services/media_catalog.dart';
 import 'package:photopod/services/media_names.dart'
     show isRandomFolderName, randomFolderName;
 import 'package:photopod/services/pod_keys.dart';
 import 'package:photopod/services/pod_media_service.dart';
+import 'package:photopod/services/shared_details.dart';
 import 'package:photopod/utils/name_validator.dart';
+
+part 'albums_details.dart';
 
 /// The folder, inside the album root, that holds one JSON file per album.
 ///
@@ -84,11 +88,18 @@ const String favouritesAlbumName = 'Favourites';
 /// the file, encrypted, rather than in its URL, which is also what lets
 /// someone the album is shared with see it.
 
-String encodeAlbum(Iterable<String> paths, {String? name}) {
+String encodeAlbum(
+  Iterable<String> paths, {
+  String? name,
+  Map<String, Object>? details,
+}) {
   final sorted = paths.toList()..sort();
-  return const JsonEncoder.withIndent(
-    '  ',
-  ).convert({'version': 1, 'name': ?name, 'items': sorted});
+  return const JsonEncoder.withIndent('  ').convert({
+    'version': 1,
+    'name': ?name,
+    'items': sorted,
+    if (details != null && details.isNotEmpty) detailsKey: details,
+  });
 }
 
 /// The album name [encodeAlbum] wrote into [text], or null when there is
@@ -297,6 +308,7 @@ class Albums extends ChangeNotifier {
 
       final found = <String, Set<String>>{};
       final where = <String, String>{};
+      _carried.clear();
       for (final stem in files) {
         final file = '$albumsFolderName/$stem$albumFileExtension';
         final content = await _fileAt(file).read();
@@ -311,6 +323,9 @@ class Albums extends ChangeNotifier {
         if (name.toLowerCase() == favouritesAlbumName.toLowerCase()) continue;
         found[name] = content == null ? <String>{} : decodeAlbum(content);
         where[name] = file;
+        if (content != null) {
+          _carried[name] = SharedDetails.digestOf(SharedDetails.rawOf(content));
+        }
       }
 
       for (final entry in onDevice.entries) {
@@ -374,9 +389,7 @@ class Albums extends ChangeNotifier {
 
     name(from, to);
     final ok = await _chain(() async {
-      if (file != null) {
-        await _fileAt(file).write(encodeAlbum(_inPod(paths), name: to));
-      }
+      if (file != null) await _write(to, paths);
     });
     if (!ok) name(to, from);
     notifyListeners();
@@ -596,10 +609,17 @@ class Albums extends ChangeNotifier {
     await PodMediaService.ensureFolder(
       await PodMediaService.folderUrl(await _folderPath()),
     );
+    final details = SharedDetails.of(name, _inPod(paths));
     await _fileAt(
       _files[name] ??= _newFile(),
-    ).write(encodeAlbum(_inPod(paths), name: name));
+    ).write(encodeAlbum(_inPod(paths), name: name, details: details));
+    _carried[name] = SharedDetails.digestOf(details);
   }
+
+  // What each album file in the Pod carries of the details of its photos,
+  // as [SharedDetails.digestOf] puts it, by album name.
+
+  final Map<String, String> _carried = {};
 
   // The paths among [paths] of photos in the Pod, which are all an album
   // file in the Pod holds.

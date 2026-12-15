@@ -152,7 +152,11 @@ class People extends AnalyserSection {
       (photosOf[id] ??= {})[item.path] = item;
     }
 
-    for (final item in own) {
+    // The people named in a photo shared with the user are those its owner
+    // named, carried with the album it came in.
+
+    for (final item in photos) {
+      if (!item.isPhoto) continue;
       for (final face in MediaCatalog.entryOf(item.path)?.faces ?? const []) {
         file(face.name, item);
       }

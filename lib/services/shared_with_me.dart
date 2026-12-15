@@ -41,11 +41,14 @@ import 'package:solidpod/solidpod.dart'
 
 import 'package:photopod/constants/media.dart';
 import 'package:photopod/models/albums.dart';
+import 'package:photopod/models/catalog_entry.dart';
 import 'package:photopod/models/media_item.dart';
+import 'package:photopod/services/media_catalog.dart';
 import 'package:photopod/services/media_names.dart' show isRandomStoredName;
 import 'package:photopod/services/pod_keys.dart';
 import 'package:photopod/services/pod_media_service.dart';
 import 'package:photopod/services/share_decline.dart';
+import 'package:photopod/services/shared_details.dart';
 import 'package:photopod/services/shared_log.dart';
 import 'package:photopod/services/shared_names.dart';
 
@@ -73,11 +76,18 @@ class SharedAlbum {
 
   final Set<String> itemUrls;
 
+  /// What the owner knows of each photo in the album — its title, date,
+  /// place, tags and the people in it — by the photo's URL; see
+  /// [SharedDetails].
+
+  final Map<String, CatalogEntry> details;
+
   const SharedAlbum({
     required this.name,
     required this.url,
     required this.ownerWebId,
     required this.itemUrls,
+    this.details = const {},
   });
 }
 
@@ -285,6 +295,7 @@ class SharedWithMe extends ChangeNotifier {
       for (final item in unnamed) {
         if (!isRandomStoredName(item.rawName)) continue;
         if (SharedNames.instance.nameOf(item.url) != null) continue;
+        if (MediaCatalog.nameOf(item.url) != null) continue;
         if (!_items.any((each) => each.url == item.url)) continue;
         if (!_tried.add(item.url)) continue;
         try {
@@ -319,6 +330,7 @@ class SharedWithMe extends ChangeNotifier {
         debugPrint('PhotoPod: no permission log at $logUrl: $e');
         _items = const [];
         _albums = const [];
+        MediaCatalog.shared = const {};
         _sharedOut = const {};
         _lines = const {};
         _error = null;
@@ -367,6 +379,13 @@ class SharedWithMe extends ChangeNotifier {
         }
       }
       albums.sort(compareSharedAlbums);
+
+      // What the owners know of their photos is shown as if the user's own
+      // catalog knew it, and every item is made again to carry its date and
+      // name from there.
+
+      MediaCatalog.shared = {for (final album in albums) ...album.details};
+      items.updateAll((url, item) => _itemFor(url, item.sharedBy!));
 
       debugPrint(
         'PhotoPod: ${lines.length} resources in the permission log; '
@@ -517,6 +536,7 @@ class SharedWithMe extends ChangeNotifier {
     if (root == null) return null;
     try {
       final content = await readPod(url, pathType: PathType.absoluteUrl);
+      String urlOf(String path) => path.contains('://') ? path : '$root$path';
       return SharedAlbum(
         // The album's name is inside its file; only an album from before
         // that is named by its URL.
@@ -526,7 +546,14 @@ class SharedWithMe extends ChangeNotifier {
         ownerWebId: owner,
         itemUrls: {
           for (final path in decodeAlbum(content))
-            _albumItem(path.contains('://') ? path : '$root$path', ownRoot),
+            _albumItem(urlOf(path), ownRoot),
+        },
+
+        // The user's own photos in someone else's album are described by
+        // the user's own catalog, not by the album.
+        details: {
+          for (final entry in SharedDetails.decode(content, urlOf).entries)
+            if (ownPathOf(entry.key, ownRoot) == null) entry.key: entry.value,
         },
       );
     } on Object catch (e) {
@@ -542,7 +569,11 @@ class SharedWithMe extends ChangeNotifier {
     final raw = url.substring(url.lastIndexOf('/') + 1);
     final stored = PodMediaService.decodeName(raw);
     return MediaItem(
-      name: SharedNames.instance.nameOf(url) ?? displayNameOf(stored),
+      name:
+          SharedNames.instance.nameOf(url) ??
+          MediaCatalog.nameOf(url) ??
+          displayNameOf(stored),
+      taken: MediaCatalog.takenOf(url),
       rawName: raw,
       path: url,
       url: url,

@@ -82,6 +82,7 @@ import 'package:photopod/services/place_regions.dart';
 import 'package:photopod/services/pod_keys.dart';
 import 'package:photopod/services/pod_media_ops.dart';
 import 'package:photopod/services/pod_media_service.dart';
+import 'package:photopod/services/shared_details.dart';
 import 'package:photopod/services/shared_with_me.dart';
 import 'package:photopod/services/storage_upgrade.dart';
 import 'package:photopod/services/tags.dart';
@@ -238,6 +239,7 @@ class MediaBrowserState extends State<MediaBrowser> {
           if (mounted) unawaited(context.read<People>().preload());
           if (mounted) unawaited(context.read<PhotoTags>().preload());
           if (mounted) await _upgradeStorage(context);
+          if (mounted) await _carryDetails(context);
         }),
       );
     } on Object catch (e) {

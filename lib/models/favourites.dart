@@ -32,10 +32,13 @@ import 'package:flutter/foundation.dart';
 
 import 'package:solidpod/solidpod.dart' show isUserLoggedIn;
 
+import 'package:photopod/models/albums.dart' show favouritesAlbumName;
 import 'package:photopod/models/media_item.dart';
 import 'package:photopod/services/device_store.dart';
 import 'package:photopod/services/encrypted_json_file.dart';
+import 'package:photopod/services/media_catalog.dart';
 import 'package:photopod/services/pod_keys.dart';
+import 'package:photopod/services/shared_details.dart';
 
 /// The name of the list of favourites, inside the album folder. It is JSON,
 /// stored encrypted as `favourites.json.enc.ttl`; see [EncryptedJsonFile].
@@ -55,11 +58,16 @@ const EncryptedJsonFile _file = EncryptedJsonFile(
 /// The list is sorted so that the same set of favourites always produces the
 /// same bytes, which keeps a Pod's version history readable.
 
-String encodeFavourites(Iterable<String> paths) {
+String encodeFavourites(
+  Iterable<String> paths, {
+  Map<String, Object>? details,
+}) {
   final sorted = paths.toList()..sort();
-  return const JsonEncoder.withIndent(
-    '  ',
-  ).convert({'version': 1, 'favourites': sorted});
+  return const JsonEncoder.withIndent('  ').convert({
+    'version': 1,
+    'favourites': sorted,
+    if (details != null && details.isNotEmpty) detailsKey: details,
+  });
 }
 
 /// Read back what [encodeFavourites] wrote.
@@ -170,6 +178,9 @@ class Favourites extends ChangeNotifier {
       if (content != null) {
         _paths.addAll(decodeFavourites(content).where(_inPod));
       }
+      _carried = content == null
+          ? ''
+          : SharedDetails.digestOf(SharedDetails.rawOf(content));
       _fromPod = true;
       _error = null;
     } on SecurityKeyNeeded {
@@ -301,7 +312,7 @@ class Favourites extends ChangeNotifier {
         }
         if (!setEquals(pod, before.where(_inPod).toSet())) {
           if (!_fromPod) throw SecurityKeyNeeded(favouritesFileName);
-          await _file.write(encodeFavourites(pod));
+          await _writePod(pod);
         }
         _error = null;
         return true;
@@ -318,6 +329,43 @@ class Favourites extends ChangeNotifier {
     // The chain itself must never carry the failure forward, or one refused
     // write would poison every write after it.
 
+    _writes = write.then((_) {});
+    return write;
+  }
+
+  // Write the hearts on the photos in the Pod, [pod], to the Pod, with the
+  // details of those photos when Favourites is shared.
+
+  Future<void> _writePod(Set<String> pod) async {
+    final details = SharedDetails.of(favouritesAlbumName, pod);
+    await _file.write(encodeFavourites(pod, details: details));
+    _carried = SharedDetails.digestOf(details);
+  }
+
+  // What the file in the Pod carries of the details of its photos, as
+  // [SharedDetails.digestOf] puts it.
+
+  String _carried = '';
+
+  /// Bring the details the file carries of the photos with a heart up to
+  /// date, as [Albums.carryDetails] does for the albums.
+
+  Future<bool> carryDetails() async {
+    if (_loggedOut || !_fromPod || !MediaCatalog.isPodRead) return true;
+    final pod = _paths.where(_inPod).toSet();
+    final want = SharedDetails.digestOf(
+      SharedDetails.of(favouritesAlbumName, pod),
+    );
+    if (want == _carried) return true;
+    final write = _writes.then((_) async {
+      try {
+        await _writePod(pod);
+        return true;
+      } on Object catch (e) {
+        _error = '$e';
+        return false;
+      }
+    });
     _writes = write.then((_) {});
     return write;
   }

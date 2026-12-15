@@ -55,6 +55,7 @@ import 'package:photopod/services/media_names.dart' show isRandomStoredName;
 import 'package:photopod/services/pod_keys.dart';
 import 'package:photopod/services/pod_media_ops.dart';
 import 'package:photopod/services/pod_media_service.dart';
+import 'package:photopod/services/shared_details.dart';
 
 part 'album_sharing_access.dart';
 part 'album_sharing_plan.dart';
@@ -97,6 +98,19 @@ class AlbumSharing extends ChangeNotifier {
   /// PhotoPod last saw.
 
   bool isShared(String album) => _recipients[album]?.isNotEmpty ?? false;
+
+  // Whatever changes who an album is shared with ends by telling listeners,
+  // and that is when [SharedDetails] learns which albums now carry the
+  // details of their photos.
+
+  @override
+  void notifyListeners() {
+    SharedDetails.shared = [
+      for (final album in _recipients.entries)
+        if (album.value.isNotEmpty) album.key,
+    ];
+    super.notifyListeners();
+  }
 
   /// Who the album called [album] is shared with.
 

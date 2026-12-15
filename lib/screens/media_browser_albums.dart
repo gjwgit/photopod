@@ -296,6 +296,11 @@ extension MediaBrowserAlbums on MediaBrowserState {
       debugPrint('PhotoPod: could not plan album sharing: $e');
       return;
     }
+
+    // An album just shared, or unshared, or changed, carries the details of
+    // its photos to match.
+
+    SharedDetails.carrySoon(delay: Duration.zero);
     if ((changes.isEmpty && moved.isEmpty) || !context.mounted) return;
 
     // Sharing an encrypted photo shares its key, so the key has to be in
@@ -357,6 +362,16 @@ extension MediaBrowserAlbums on MediaBrowserState {
           'the next time a shared album changes or you refresh the '
           'albums.\n\n${failed.join('\n\n')}',
     );
+  }
+
+  /// Keep the files of the shared albums carrying the details of their
+  /// photos, from now on, once it is known which albums are shared.
+
+  Future<void> _carryDetails(BuildContext context) async {
+    final albums = context.read<Albums>();
+    final favourites = context.read<Favourites>();
+    await context.read<AlbumSharing>().load();
+    SharedDetails.watch([albums.carryDetails, favourites.carryDetails]);
   }
 
   Future<String> _albumFileUrl(String album) => album == favouritesAlbumName

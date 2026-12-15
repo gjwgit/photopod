@@ -44,6 +44,7 @@ IconData categoryIcon(String category) => switch (category) {
   'Occasions' => Icons.celebration_outlined,
   'Documents' => Icons.description_outlined,
   yourTagsCategory => Icons.person_outline,
+  sharedTagsCategory => Icons.people_outline,
   _ => Icons.sell_outlined,
 };
 
