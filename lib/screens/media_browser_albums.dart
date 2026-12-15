@@ -318,7 +318,37 @@ extension MediaBrowserAlbums on MediaBrowserState {
     // the two-people mark.
 
     await shared.load(force: true);
-    if (failed.isEmpty || !context.mounted) return;
+    if (!context.mounted) return;
+
+    // Say what was done, since the photos are shared only after the share
+    // dialogue closes, and nothing else shows that it has happened.
+
+    if (failed.isEmpty) {
+      final granted = {
+        for (final change in changes)
+          if (!change.ends) change.path,
+      }.length;
+      final unshared = {
+        for (final change in changes)
+          if (change.ends) change.path,
+      }.length;
+      String count(int n) => n == 1 ? '1 photo' : '$n photos';
+      final done = [
+        if (granted > 0) 'shared ${count(granted)}',
+        if (unshared > 0) 'unshared ${count(unshared)}',
+      ].join(' and ');
+      if (done.isNotEmpty) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Sharing is up to date: '
+              '$done through their albums.',
+            ),
+          ),
+        );
+      }
+      return;
+    }
 
     await showErrorDialog(
       context,

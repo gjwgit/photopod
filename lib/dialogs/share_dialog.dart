@@ -131,7 +131,11 @@ Future<void> showAlbumShareDialog(
                     'and video you put into it' : what}, including anything '
           'added later. Removing someone here takes the photos away from '
           'them too, except those still in another album shared with them '
-          'or shared with them directly.',
+          'or shared with them directly.\n\n'
+          'The photos themselves are shared, or unshared, once you press '
+          'Done. Until then those you add here see the album but cannot '
+          'open its photos.',
+      doneLabel: 'Done',
     ),
   );
 }
@@ -173,6 +177,7 @@ class _ShareDialog extends StatelessWidget {
     this.displayName,
     this.titles,
     this.note,
+    this.doneLabel,
   });
 
   final String title;
@@ -191,6 +196,12 @@ class _ShareDialog extends StatelessWidget {
   /// A line of explanation shown above the permission view.
 
   final String? note;
+
+  /// The label of a button at the foot of the dialogue that closes it, for
+  /// where closing it is what finishes the sharing, as for an album, whose
+  /// photos are shared only once the dialogue is closed.
+
+  final String? doneLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -252,6 +263,19 @@ class _ShareDialog extends StatelessWidget {
                 inviteConfig: inviteOthersConfig,
               ),
             ),
+            if (doneLabel != null) ...[
+              const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(doneLabel!),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
