@@ -32,6 +32,7 @@ Williams](https://togaware.com/graham.williams.html).
 
 ## 1.3 AI Tools - Face and Tag
 
++ Add to album ticks the albums a photo is in, untick removes [1.3.36 20261216 gjw]
 + Album photos wrap into rows as in the Library, and scroll [1.3.35 20261216 gjw]
 + Album share says photos are shared on Done, then confirms [1.3.34 20261215 gjw]
 + Warn of browser storage loss on a move to this browser [1.3.33 20261214 gjw]

@@ -132,19 +132,43 @@ class _FavouriteButton extends StatelessWidget {
 
 /// Put the selected files into an album: Favourites, any of the user's own
 /// albums, or a new one made on the spot.
+///
+/// Each album carries a checkbox saying whether the selection is in it:
+/// ticked when all of it is, a dash when only some is, and empty when none
+/// is. Choosing a ticked album takes the selection out of it; choosing any
+/// other puts in whatever of the selection it lacks.
 
 class _AddToAlbumButton extends StatelessWidget {
   const _AddToAlbumButton({
-    required this.many,
+    required this.fileCount,
     required this.albumNames,
-    required this.onAdd,
-    required this.onCreate,
+    required this.inAlbum,
+    required this.actions,
   });
 
-  final bool many;
+  final int fileCount;
   final List<String> albumNames;
-  final ValueChanged<String> onAdd;
-  final VoidCallback onCreate;
+  final int Function(String album) inAlbum;
+  final MediaActions actions;
+
+  bool get many => fileCount > 1;
+
+  Widget _item(String album) {
+    final count = inAlbum(album);
+    final all = fileCount > 0 && count >= fileCount;
+    return MenuItemButton(
+      leadingIcon: Icon(
+        all
+            ? Icons.check_box
+            : count > 0
+            ? Icons.indeterminate_check_box_outlined
+            : Icons.check_box_outline_blank,
+      ),
+      onPressed: () =>
+          all ? actions.onTakeOutOfAlbum(album) : actions.onAddToAlbum(album),
+      child: Text(album),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => _ToolbarMenu(
@@ -156,28 +180,22 @@ class _AddToAlbumButton extends StatelessWidget {
         **Add to album**
 
         Put the selected ${many ? 'items' : 'item'} into Favourites or into
-        one of your albums. **Create new album...** at the bottom of the menu
-        makes a new album, names it, and puts the selection straight into
-        it. The photos and videos stay where they are in your Pod; an album
-        only gathers them together.
+        one of your albums. Each album is ticked when the selection is
+        already in it, or shows a dash when only some of it is. Choosing a
+        ticked album takes the selection out of it again.
+        **Create new album...** at the bottom of the menu makes a new album,
+        names it, and puts the selection straight into it. The photos and
+        videos stay where they are in your Pod; an album only gathers them
+        together.
 
         ''',
     children: [
-      MenuItemButton(
-        leadingIcon: const Icon(Icons.favorite_outline),
-        onPressed: () => onAdd(favouritesAlbumName),
-        child: const Text(favouritesAlbumName),
-      ),
-      for (final name in albumNames)
-        MenuItemButton(
-          leadingIcon: const Icon(Icons.photo_album_outlined),
-          onPressed: () => onAdd(name),
-          child: Text(name),
-        ),
+      _item(favouritesAlbumName),
+      for (final name in albumNames) _item(name),
       const Divider(height: 1),
       MenuItemButton(
         leadingIcon: const Icon(Icons.create_new_folder_outlined),
-        onPressed: onCreate,
+        onPressed: actions.onCreateAlbum,
         child: const Text('Create new album...'),
       ),
     ],

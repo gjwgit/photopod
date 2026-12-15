@@ -50,6 +50,8 @@ extension MediaBrowserActions on MediaBrowserState {
     onTagPhotos: () => _tagPhotos(context, _selectedFiles),
     onToggleFavourite: () => _toggleFavourite(context, _selectedFiles),
     onAddToAlbum: (album) => _addToAlbum(context, album, _selectedFiles),
+    onTakeOutOfAlbum: (album) =>
+        _removeItemsFromAlbum(context, album, _selectedFiles),
     onCreateAlbum: () => _createAlbum(context, _selectedFiles),
     onRemoveFromAlbum: () => _removeFromAlbum(context),
     onRefresh: () => reload(force: true),

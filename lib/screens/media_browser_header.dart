@@ -45,6 +45,11 @@ extension MediaBrowserHeader on MediaBrowserState {
       sortOptions: _sortChoices,
       actions: _actions(context),
       albumNames: context.read<Albums>().names,
+      inAlbum: (album) => album == favouritesAlbumName
+          ? files.where(context.read<Favourites>().contains).length
+          : files
+                .where((item) => context.read<Albums>().contains(album, item))
+                .length,
       canRemoveFromAlbum: _inOwnAlbum && files.isNotEmpty,
       hasShared: _selectedItems.any((item) => item.isShared),
       multiSelect: _multiSelect,

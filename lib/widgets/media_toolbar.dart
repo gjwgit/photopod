@@ -73,6 +73,7 @@ class MediaToolbar extends StatelessWidget {
     required this.actions,
     this.sortOptions = MediaSortOption.values,
     this.albumNames = const [],
+    this.inAlbum,
     this.canRemoveFromAlbum = false,
     this.hasShared = false,
     this.multiSelect = false,
@@ -118,6 +119,12 @@ class MediaToolbar extends StatelessWidget {
   /// Favourites.
 
   final List<String> albumNames;
+
+  /// How many of the selected files the album of the given name, which may
+  /// be Favourites, already holds, for the checkboxes in the Add to album
+  /// menu. Without it every album shows as holding none of them.
+
+  final int Function(String album)? inAlbum;
 
   /// Whether the selection sits in one album it can be taken out of, which
   /// only happens in the Albums section.
@@ -221,10 +228,10 @@ class MediaToolbar extends StatelessWidget {
             onPressed: actions.onToggleFavourite,
           ),
           _AddToAlbumButton(
-            many: manyFiles,
+            fileCount: fileCount,
             albumNames: albumNames,
-            onAdd: actions.onAddToAlbum,
-            onCreate: actions.onCreateAlbum,
+            inAlbum: inAlbum ?? (_) => 0,
+            actions: actions,
           ),
           if (single)
             _button(

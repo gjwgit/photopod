@@ -87,6 +87,11 @@ class MediaActions {
 
   final ValueChanged<String> onAddToAlbum;
 
+  /// Take the selected files out of the named album, which may be
+  /// Favourites, from the Add to album menu.
+
+  final ValueChanged<String> onTakeOutOfAlbum;
+
   /// Ask for a name and make a new album.
 
   final VoidCallback onCreateAlbum;
@@ -147,6 +152,7 @@ class MediaActions {
     required this.onTagPhotos,
     required this.onToggleFavourite,
     required this.onAddToAlbum,
+    required this.onTakeOutOfAlbum,
     required this.onCreateAlbum,
     required this.onRemoveFromAlbum,
     required this.onRefresh,

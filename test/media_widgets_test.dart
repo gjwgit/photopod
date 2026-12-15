@@ -62,6 +62,7 @@ MediaActions _actions({
   VoidCallback? onGetInfo,
   VoidCallback? onToggleFavourite,
   ValueChanged<String>? onAddToAlbum,
+  ValueChanged<String>? onTakeOutOfAlbum,
   VoidCallback? onCreateAlbum,
   VoidCallback? onDuplicate,
   VoidCallback? onRename,
@@ -88,6 +89,7 @@ MediaActions _actions({
   onTagPhotos: () {},
   onToggleFavourite: onToggleFavourite ?? () {},
   onAddToAlbum: onAddToAlbum ?? (_) {},
+  onTakeOutOfAlbum: onTakeOutOfAlbum ?? (_) {},
   onCreateAlbum: onCreateAlbum ?? () {},
   onRemoveFromAlbum: () {},
   onRefresh: onRefresh ?? () {},
@@ -310,6 +312,7 @@ void main() {
       int fileCount = 0,
       bool allFavourite = false,
       List<String> albumNames = const [],
+      int Function(String)? inAlbum,
       MediaActions? actions,
       bool canRemoveFromAlbum = false,
       bool hasShared = false,
@@ -328,6 +331,7 @@ void main() {
         sortOption: MediaSortOption.nameAscending,
         actions: actions ?? _actions(),
         albumNames: albumNames,
+        inAlbum: inAlbum,
         canRemoveFromAlbum: canRemoveFromAlbum,
         hasShared: hasShared,
         multiSelect: multiSelect,
@@ -703,6 +707,58 @@ void main() {
       expect(created, isTrue);
     });
 
+    testWidgets('Add to album ticks the albums the selection is in, and '
+        'takes it out of a ticked one', (tester) async {
+      String? added;
+      String? takenOut;
+
+      await tester.pumpWidget(
+        toolbar(
+          section: LibrarySection.library,
+          selectionCount: 2,
+          fileCount: 2,
+          albumNames: const ['Holiday', 'Wedding'],
+          inAlbum: (album) => switch (album) {
+            'Holiday' => 2,
+            'Wedding' => 1,
+            _ => 0,
+          },
+          actions: _actions(
+            onAddToAlbum: (album) => added = album,
+            onTakeOutOfAlbum: (album) => takenOut = album,
+          ),
+        ),
+      );
+
+      await tester.tap(find.byIcon(Icons.drive_file_move_outline));
+      await tester.pumpAndSettle();
+
+      Finder boxOf(String album, IconData icon) => find.descendant(
+        of: find.widgetWithText(MenuItemButton, album),
+        matching: find.byIcon(icon),
+      );
+      expect(boxOf('Holiday', Icons.check_box), findsOneWidget);
+      expect(
+        boxOf('Wedding', Icons.indeterminate_check_box_outlined),
+        findsOneWidget,
+      );
+      expect(
+        boxOf('Favourites', Icons.check_box_outline_blank),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Holiday'));
+      await tester.pumpAndSettle();
+      expect(takenOut, 'Holiday');
+      expect(added, isNull);
+
+      await tester.tap(find.byIcon(Icons.drive_file_move_outline));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Wedding'));
+      await tester.pumpAndSettle();
+      expect(added, 'Wedding');
+    });
+
     testWidgets('offers only what suits several items together', (
       tester,
     ) async {
@@ -766,6 +822,7 @@ void main() {
             onTagPhotos: () {},
             onToggleFavourite: () {},
             onAddToAlbum: (_) {},
+            onTakeOutOfAlbum: (_) {},
             onCreateAlbum: () {},
             onRemoveFromAlbum: () {},
             onRefresh: () {},
