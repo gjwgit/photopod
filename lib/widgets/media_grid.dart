@@ -349,20 +349,34 @@ class _InfoButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    iconSize: 18,
-    visualDensity: VisualDensity.compact,
-    padding: const EdgeInsets.all(4),
-    constraints: const BoxConstraints(),
-    tooltip: 'Get Info',
-    icon: const Icon(
-      Icons.info_outline,
-      color: Colors.white,
+  Widget build(BuildContext context) => MarkdownTooltip(
+    message: '''
 
-      // As for the heart, the shadow keeps it legible on any photo.
-      shadows: [Shadow(blurRadius: 4, color: Colors.black54)],
+    **Get Info**
+
+    See the details of this photo or video: its size, the albums it is in,
+    where it was taken, its title, tags and people, and who shared it. Give
+    one of your own a title or tags there too.
+
+    ''',
+    child: Semantics(
+      label: 'Get Info',
+      button: true,
+      child: IconButton(
+        iconSize: 18,
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.all(4),
+        constraints: const BoxConstraints(),
+        icon: const Icon(
+          Icons.info_outline,
+          color: Colors.white,
+
+          // As for the heart, the shadow keeps it legible on any photo.
+          shadows: [Shadow(blurRadius: 4, color: Colors.black54)],
+        ),
+        onPressed: onPressed,
+      ),
     ),
-    onPressed: onPressed,
   );
 }
 
@@ -373,24 +387,26 @@ class _HeartButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: favourite ? 'Remove from Favourites' : 'Add to Favourites',
-    button: true,
-    child: IconButton(
-      iconSize: 18,
-      visualDensity: VisualDensity.compact,
-      padding: const EdgeInsets.all(4),
-      constraints: const BoxConstraints(),
-      tooltip: favourite ? 'Remove from Favourites' : 'Add to Favourites',
-      icon: Icon(
-        favourite ? Icons.favorite : Icons.favorite_border,
-        color: favourite ? const Color(0xFFE53935) : Colors.white,
+  Widget build(BuildContext context) => MarkdownTooltip(
+    message: favouriteTooltip(favourite),
+    child: Semantics(
+      label: favourite ? 'Remove from Favourites' : 'Add to Favourites',
+      button: true,
+      child: IconButton(
+        iconSize: 18,
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.all(4),
+        constraints: const BoxConstraints(),
+        icon: Icon(
+          favourite ? Icons.favorite : Icons.favorite_border,
+          color: favourite ? const Color(0xFFE53935) : Colors.white,
 
-        // Photos are rarely a uniform colour, so the heart carries its own
-        // shadow rather than relying on the picture behind it.
-        shadows: const [Shadow(blurRadius: 4, color: Colors.black54)],
+          // Photos are rarely a uniform colour, so the heart carries its own
+          // shadow rather than relying on the picture behind it.
+          shadows: const [Shadow(blurRadius: 4, color: Colors.black54)],
+        ),
+        onPressed: onPressed,
       ),
-      onPressed: onPressed,
     ),
   );
 }
@@ -414,10 +430,8 @@ class SharedBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     label: sharedLabel(owner),
-    child: Tooltip(
-      message: owner == null
-          ? 'Shared by you'
-          : 'Shared with you by ${webIdLabel(owner!)}\n$owner',
+    child: MarkdownTooltip(
+      message: sharedTooltip(owner),
       child: Padding(
         padding: const EdgeInsets.all(4),
         child: Icon(
@@ -448,11 +462,21 @@ class DeviceBadge extends StatelessWidget {
       'Kept on this device only. Move it to your Pod to share it or have it '
       'analysed.';
 
+  static const String tooltip = '''
+
+  **On this device only**
+
+  This photo or video is kept in this browser or on this device, not in your
+  Pod. Move it to your Pod to share it with others, have it analysed for
+  places, tags and people, or see it on your other devices.
+
+  ''';
+
   @override
   Widget build(BuildContext context) => Semantics(
     label: label,
-    child: Tooltip(
-      message: label,
+    child: MarkdownTooltip(
+      message: tooltip,
       child: Padding(
         padding: const EdgeInsets.all(4),
         child: Icon(
@@ -569,5 +593,50 @@ class _Badge extends StatelessWidget {
 
 String sharedLabel(String? owner) =>
     owner == null ? 'Shared by you' : 'Shared with you by ${webIdLabel(owner)}';
+
+/// The Markdown tooltip for the two-people mark: a headline, then who shared
+/// it and what that means, for [owner] the WebID of whoever shared it with
+/// the user, or null for one of the user's own they have shared.
+
+String sharedTooltip(String? owner) => owner == null
+    ? '''
+
+**Shared by you**
+
+You have shared this photo or video, or an album it is in, with other Solid
+users. They can see it from your Pod until you stop sharing it.
+
+'''
+    : '''
+
+**Shared with you by ${escapeMarkdown(webIdLabel(owner))}**
+
+This photo or video is kept on their Pod, not yours, and they have let you
+see it. It stays theirs, and they can stop sharing it at any time.
+
+${escapeMarkdown(owner)}
+
+''';
+
+/// The Markdown tooltip for the heart, which adds an item to Favourites or,
+/// when it is already [favourite], takes it out again.
+
+String favouriteTooltip(bool favourite) => favourite
+    ? '''
+
+**Remove from Favourites**
+
+Take this out of your Favourites album. The photo or video itself stays where
+it is.
+
+'''
+    : '''
+
+**Add to Favourites**
+
+Put this in your Favourites album, so that it is easy to find again. The heart
+stays red on any photo or video you have added.
+
+''';
 
 bool _never(MediaItem item) => false;

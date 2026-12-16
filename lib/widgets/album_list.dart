@@ -430,7 +430,7 @@ class _AlbumHeader extends StatelessWidget {
         **Pod Share album**
 
         Let other Solid users, or a group of them, see "${album.name}" and
-        the photos and videos in it, on your Pod.
+        the photos and videos in it, from your Pod.
 
         ''',
         child: Semantics(

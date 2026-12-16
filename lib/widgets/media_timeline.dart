@@ -25,6 +25,7 @@
 
 library;
 
+import 'package:markdown_tooltip/markdown_tooltip.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:photopod/models/media_item.dart';
@@ -284,8 +285,17 @@ class _MemoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final count = memory.items.length;
 
-    return Tooltip(
-      message: '${memory.label}: $count ${count == 1 ? 'item' : 'items'}',
+    return MarkdownTooltip(
+      message:
+          '''
+
+      **Memories from ${memory.label}**
+
+      $count ${count == 1 ? 'photo or video' : 'photos and videos'} taken
+      ${memory.label}, those nearest to today's date first. Tap to open them
+      and look back.
+
+      ''',
       child: Semantics(
         button: true,
         label: memory.label,

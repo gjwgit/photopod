@@ -26,15 +26,16 @@
 library;
 
 import 'package:gap/gap.dart';
+import 'package:markdown_tooltip/markdown_tooltip.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:photopod/constants/app.dart' show isTouchPlatform;
 import 'package:photopod/constants/media.dart';
 import 'package:photopod/models/media_item.dart';
 import 'package:photopod/services/device_store.dart' show DeviceStore;
-import 'package:photopod/services/shared_with_me.dart' show webIdLabel;
 import 'package:photopod/utils/formatting.dart';
-import 'package:photopod/widgets/media_grid.dart' show DeviceBadge, sharedLabel;
+import 'package:photopod/widgets/media_grid.dart'
+    show DeviceBadge, favouriteTooltip, sharedLabel, sharedTooltip;
 import 'package:photopod/widgets/media_thumbnail.dart';
 
 /// Lay [items] out one per row, with size and date alongside the name.
@@ -176,11 +177,8 @@ class MediaList extends StatelessWidget {
                 if (item.isOnDevice && DeviceStore.besidePod)
                   DeviceBadge(colour: Theme.of(context).colorScheme.primary),
                 if (item.isShared || isSharedOut(item))
-                  Tooltip(
-                    message: item.isShared
-                        ? 'Shared with you by ${webIdLabel(item.sharedBy!)}\n'
-                              '${item.sharedBy}'
-                        : sharedLabel(null),
+                  MarkdownTooltip(
+                    message: sharedTooltip(item.sharedBy),
                     child: Semantics(
                       label: sharedLabel(item.sharedBy),
                       child: Icon(
@@ -191,19 +189,27 @@ class MediaList extends StatelessWidget {
                     ),
                   ),
                 if (!item.isFolder)
-                  IconButton(
-                    iconSize: 18,
-                    visualDensity: VisualDensity.compact,
-                    tooltip: isFavourite(item)
-                        ? 'Remove from Favourites'
-                        : 'Add to Favourites',
-                    icon: Icon(
-                      isFavourite(item)
-                          ? Icons.favorite
-                          : Icons.favorite_border,
-                      color: isFavourite(item) ? const Color(0xFFE53935) : null,
+                  MarkdownTooltip(
+                    message: favouriteTooltip(isFavourite(item)),
+                    child: Semantics(
+                      label: isFavourite(item)
+                          ? 'Remove from Favourites'
+                          : 'Add to Favourites',
+                      button: true,
+                      child: IconButton(
+                        iconSize: 18,
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(
+                          isFavourite(item)
+                              ? Icons.favorite
+                              : Icons.favorite_border,
+                          color: isFavourite(item)
+                              ? const Color(0xFFE53935)
+                              : null,
+                        ),
+                        onPressed: () => onToggleFavourite(item),
+                      ),
                     ),
-                    onPressed: () => onToggleFavourite(item),
                   ),
               ],
             ),
