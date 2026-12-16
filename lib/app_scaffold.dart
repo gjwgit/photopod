@@ -1,6 +1,6 @@
 /// The primary application scaffold.
 ///
-// Time-stamp: <Tuesday 2026-12-08 09:09:12 +1100 Graham Williams>
+// Time-stamp: <Wednesday 2026-12-16 20:53:58 +1100 Graham Williams>
 ///
 /// Copyright (C) 2026, Togaware Pty Ltd.
 ///
@@ -236,7 +236,7 @@ class _AppScaffoldState extends State<AppScaffold> {
         onRefreshFromPod: _refreshFromPod,
         versionConfig: const SolidVersionConfig(
           changelogUrl: '$appRepo/blob/dev/CHANGELOG.md',
-          showUpdateButton: true,
+          showUpdateButton: false,
           downloadUrl: 'https://solidcommunity.au/installers/',
         ),
       ),

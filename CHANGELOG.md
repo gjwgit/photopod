@@ -32,6 +32,7 @@ Williams](https://togaware.com/graham.williams.html).
 
 ## 1.3 AI Tools - Face and Tag
 
++ More menu Name Places names where selected photos were taken [1.3.42 20261216 gjw]
 + Get Info can name the place a photo was taken from its GPS [1.3.41 20261216 gjw]
 + Shared photo thumbnails are kept in your Pod, loading faster [1.3.40 20261216 gjw]
 + Sharing updates in the background, naming the album when done [1.3.39 20261216 gjw]

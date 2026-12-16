@@ -87,6 +87,7 @@ MediaActions _actions({
   onMoveToDevice: onMoveToDevice ?? () {},
   onIdentifyPeople: () {},
   onTagPhotos: () {},
+  onNamePlaces: () {},
   onToggleFavourite: onToggleFavourite ?? () {},
   onAddToAlbum: onAddToAlbum ?? (_) {},
   onTakeOutOfAlbum: onTakeOutOfAlbum ?? (_) {},
@@ -789,6 +790,7 @@ void main() {
 
       await openMore(tester);
       expect(find.text('Duplicate'), findsOneWidget);
+      expect(find.text('Name Places'), findsOneWidget);
       expect(find.text('Rename'), findsNothing);
       expect(find.text('Get Info'), findsNothing);
     });
@@ -820,6 +822,7 @@ void main() {
             onMoveToDevice: () {},
             onIdentifyPeople: () {},
             onTagPhotos: () {},
+            onNamePlaces: () {},
             onToggleFavourite: () {},
             onAddToAlbum: (_) {},
             onTakeOutOfAlbum: (_) {},

@@ -69,6 +69,7 @@ import 'package:photopod/services/album_sharing.dart';
 import 'package:photopod/services/analyser_section.dart';
 import 'package:photopod/services/device_moves.dart';
 import 'package:photopod/services/device_store.dart';
+import 'package:photopod/services/geocoder.dart';
 import 'package:photopod/services/media_backup.dart';
 import 'package:photopod/services/media_catalog.dart';
 import 'package:photopod/services/media_duplicates.dart';
@@ -108,6 +109,7 @@ part 'media_browser_device.dart';
 part 'media_browser_drop.dart';
 part 'media_browser_header.dart';
 part 'media_browser_messages.dart';
+part 'media_browser_places.dart';
 part 'media_browser_transfers.dart';
 part 'media_browser_upload.dart';
 
@@ -180,6 +182,12 @@ class MediaBrowserState extends State<MediaBrowser> {
   /// that it is planned again, from what is now on the Pod, once it is done.
 
   static bool _syncAgain = false;
+
+  /// How far naming the places of the selected photos has got, shown over
+  /// the photos while it runs, or null when it is not running. See
+  /// [MediaBrowserPlaces].
+
+  static final ValueNotifier<String?> _placesProgress = ValueNotifier(null);
 
   /// Whether files are being dragged over the Library right now.
 

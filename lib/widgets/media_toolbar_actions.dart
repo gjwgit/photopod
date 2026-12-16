@@ -79,6 +79,10 @@ class MediaActions {
 
   final VoidCallback onTagPhotos;
 
+  /// Name the places the selected photos were taken, from their GPS.
+
+  final VoidCallback onNamePlaces;
+
   /// Add a heart to the selected files, or take it away.
 
   final VoidCallback onToggleFavourite;
@@ -150,6 +154,7 @@ class MediaActions {
     required this.onMoveToDevice,
     required this.onIdentifyPeople,
     required this.onTagPhotos,
+    required this.onNamePlaces,
     required this.onToggleFavourite,
     required this.onAddToAlbum,
     required this.onTakeOutOfAlbum,

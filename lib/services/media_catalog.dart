@@ -415,6 +415,19 @@ class MediaCatalog {
         }
       });
 
+  /// Say each photo in [places], by path, was taken at the place given for
+  /// it there. All the photos are changed in one write.
+
+  static Future<void> setPlaces(Map<String, PhotoPlace> places) =>
+      _change((entries) {
+        for (final MapEntry(key: path, value: place) in places.entries) {
+          final entry = _forUpdate(entries, path);
+          if (entry != null) {
+            entries[catalogKeyOf(path)] = entry.withPlace(place);
+          }
+        }
+      });
+
   /// Where the user said the item at Pod-relative [path] was taken, if they
   /// have.
 

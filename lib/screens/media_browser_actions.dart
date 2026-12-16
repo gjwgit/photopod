@@ -48,6 +48,7 @@ extension MediaBrowserActions on MediaBrowserState {
     onMoveToDevice: () => _moveToDevice(context),
     onIdentifyPeople: () => _identifyPeople(context, _selectedFiles),
     onTagPhotos: () => _tagPhotos(context, _selectedFiles),
+    onNamePlaces: () => _namePlaces(context, _selectedFiles),
     onToggleFavourite: () => _toggleFavourite(context, _selectedFiles),
     onAddToAlbum: (album) => _addToAlbum(context, album, _selectedFiles),
     onTakeOutOfAlbum: (album) =>

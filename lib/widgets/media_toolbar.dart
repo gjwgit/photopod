@@ -475,6 +475,25 @@ class MediaToolbar extends StatelessWidget {
 
                 ''',
               ),
+            if (hasFiles && !hasShared)
+              _menuItem(
+                icon: Icons.travel_explore,
+                label: 'Name Places',
+                onPressed: actions.onNamePlaces,
+                tooltip: '''
+
+                **Name Places**
+
+                Give each selected photo that carries its GPS location, and
+                has no place yet, the name of the suburb or town it was taken
+                in, looked up with OpenStreetMap. Only the coordinates are
+                sent, about one photo a second, so a large selection takes a
+                while; it carries on in the background. The names show in Get
+                Info, can be searched for, and go with the photos to anyone
+                they are shared with.
+
+                ''',
+              ),
             if ((hasFiles && !hasShared) || (single && (hasFiles || canChange)))
               const Divider(height: 1),
             if (onDeviceCount > 0 || (!hasSelection && deviceTotal > 0)) ...[

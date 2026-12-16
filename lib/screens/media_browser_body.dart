@@ -132,13 +132,26 @@ extension MediaBrowserBody on MediaBrowserState {
                     child: LinearProgressIndicator(minHeight: 2),
                   ),
 
-                // Sharing is updated in the background, so the photos stay
-                // usable meanwhile, with this saying that it is going on.
+                // Sharing is updated, and places named, in the background,
+                // so the photos stay usable meanwhile, with these saying
+                // what is going on.
                 Positioned(
                   left: 0,
                   right: 0,
                   bottom: 16,
-                  child: Center(child: _buildSharingBanner(context)),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildProgressBanner(
+                        context,
+                        MediaBrowserState._placesProgress,
+                      ),
+                      _buildProgressBanner(
+                        context,
+                        MediaBrowserState._sharingProgress,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -404,49 +417,54 @@ extension MediaBrowserBody on MediaBrowserState {
     return items.sublist(start, end > items.length ? items.length : end);
   }
 
-  /// A small card saying that sharing is being updated, and how far it has
-  /// got, while that runs in the background. Nothing at all otherwise.
+  /// A small card saying what is going on in the background, and how far it
+  /// has got, from [progress], such as sharing being updated. Nothing at all
+  /// when [progress] is null.
 
-  Widget _buildSharingBanner(BuildContext context) =>
-      ValueListenableBuilder<String?>(
-        valueListenable: MediaBrowserState._sharingProgress,
-        builder: (context, message, _) {
-          if (message == null) return const SizedBox.shrink();
-          final scheme = Theme.of(context).colorScheme;
-          return Semantics(
-            liveRegion: true,
-            label: message,
-            child: Material(
-              elevation: 4,
-              color: scheme.inverseSurface,
-              borderRadius: BorderRadius.circular(24),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox.square(
-                      dimension: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: scheme.onInverseSurface,
-                      ),
+  Widget _buildProgressBanner(
+    BuildContext context,
+    ValueListenable<String?> progress,
+  ) => ValueListenableBuilder<String?>(
+    valueListenable: progress,
+    builder: (context, message, _) {
+      if (message == null) return const SizedBox.shrink();
+      final scheme = Theme.of(context).colorScheme;
+      return Semantics(
+        liveRegion: true,
+        label: message,
+
+        // Kept apart from another such card above it.
+        child: Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Material(
+            elevation: 4,
+            color: scheme.inverseSurface,
+            borderRadius: BorderRadius.circular(24),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox.square(
+                    dimension: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: scheme.onInverseSurface,
                     ),
-                    const SizedBox(width: 12),
-                    Flexible(
-                      child: Text(
-                        message,
-                        style: TextStyle(color: scheme.onInverseSurface),
-                      ),
+                  ),
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: Text(
+                      message,
+                      style: TextStyle(color: scheme.onInverseSurface),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-          );
-        },
+          ),
+        ),
       );
+    },
+  );
 }
