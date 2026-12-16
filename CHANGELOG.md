@@ -32,12 +32,12 @@ Williams](https://togaware.com/graham.williams.html).
 
 ## 1.3 AI Tools - Face and Tag
 
-+ Get Info shows where the date taken came from and can set it [1.3.44 20261216 gjw]
++ Get Info shows where the photo date came from, and sets it [1.3.44 20261216 gjw]
 + Name Places progress card has a Cancel to stop part way [1.3.43 20261216 gjw]
-+ More menu Name Places names where selected photos were taken [1.3.42 20261216 gjw]
++ Name Places in More names where selected photos were taken [1.3.42 20261216 gjw]
 + Get Info can name the place a photo was taken from its GPS [1.3.41 20261216 gjw]
-+ Shared photo thumbnails are kept in your Pod, loading faster [1.3.40 20261216 gjw]
-+ Sharing updates in the background, naming the album when done [1.3.39 20261216 gjw]
++ Shared photo thumbnails kept in your Pod, so load faster [1.3.40 20261216 gjw]
++ Sharing updates in the background, names album when done [1.3.39 20261216 gjw]
 + Photo tooltips explain with a headline and description [1.3.38 20261216 gjw]
 + Shared albums carry date, place, tags, people to recipients [1.3.37 20261216 gjw]
 + Add to album ticks the albums a photo is in, untick removes [1.3.36 20261216 gjw]
