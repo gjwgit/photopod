@@ -31,6 +31,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:solidpod/solidpod.dart';
 
 import 'package:photopod/models/media_item.dart';
@@ -139,6 +140,14 @@ class PhotoRenditions {
 /// A photo added before renditions were kept has none until it is first
 /// looked at. [ThumbnailCache] then reads the original once and hands what it
 /// made to [backfill], so the next look is as quick as for any other.
+///
+/// A photo someone else shared with the user has its renditions in its
+/// owner's album, which were never shared. Its thumbnail is made from the
+/// original the first time it is looked at, like an older photo of the
+/// user's own, and kept in the user's renditions folder, encrypted under the
+/// user's key, as `shared-` and a hash of the photo's URL, so that the next
+/// look is as quick as for any other. Only the small rendition is kept, and
+/// [keepSharedOnly] removes it once the photo is no longer shared.
 
 class MediaRenditions {
   const MediaRenditions._();
@@ -158,11 +167,11 @@ class MediaRenditions {
 
   /// The small rendition of [item], or null when it has none.
   ///
-  /// Something shared from someone else's Pod has none either: its
-  /// renditions, if it has any, sit in its owner's album and were never
-  /// shared.
+  /// Something shared from someone else's Pod has the copy kept the first
+  /// time it was looked at, if it has been.
 
   static Future<SmallRendition?> readSmall(MediaItem item) async {
+    if (item.isShared) return _readShared(item);
     final content =
         await _read(item, RenditionLevel.small) ??
         (item.isVideo ? await _read(item, null) : null);
@@ -201,16 +210,20 @@ class MediaRenditions {
       _write(videoPath, RenditionLevel.small, encodeSmall(jpeg));
 
   /// Store [renditions], made while showing the photo [item], in the
-  /// background. Nothing is written for a photo that is not the user's own,
-  /// or when there is no security key to encrypt with, and nothing that goes
+  /// background. For a photo someone else shared, only the small rendition
+  /// is kept, as the user's own copy. Nothing is written when there is no
+  /// security key to encrypt with, and nothing that goes
   /// wrong is reported: the photo is simply shown from the original again
   /// next time.
 
   static void backfill(MediaItem item, PhotoRenditions renditions) {
-    if (item.isShared) return;
     _queue = _queue.then((_) async {
       try {
         if (!item.isOnDevice && !await KeyManager.hasSecurityKey()) return;
+        if (item.isShared) {
+          await _writeShared(item, renditions);
+          return;
+        }
         await savePhoto(item.path, renditions);
       } on Object catch (e) {
         debugPrint('PhotoPod: could not store renditions of ${item.path}: $e');
@@ -302,6 +315,32 @@ class MediaRenditions {
       }
     } on Object catch (e) {
       debugPrint('PhotoPod: could not tidy up renditions: $e');
+    }
+  }
+
+  /// Remove the kept copies of thumbnails of photos shared with the user that
+  /// are not among [urls], the photos and videos shared with the user now,
+  /// so that nothing of a photo stays behind once its owner stops sharing it
+  /// or the user declines it. Like [forget], this never fails.
+
+  static Future<void> keepSharedOnly(Iterable<String> urls) async {
+    final keep = {for (final url in urls) _sharedKey(url)};
+    try {
+      final root = await PodMediaService.rootPath();
+      final folderPath = '$root/$thumbnailsFolderName';
+      if (!await PodMediaService.folderExists(
+        await PodMediaService.folderUrl(folderPath),
+      )) {
+        return;
+      }
+      for (final rendition in await PodMediaService.listFolder(folderPath)) {
+        if (rendition.isFolder) continue;
+        final key = _keyOf(rendition.rawName);
+        if (!key.startsWith(_sharedPrefix) || keep.contains(key)) continue;
+        await _remove(rendition);
+      }
+    } on Object catch (e) {
+      debugPrint('PhotoPod: could not tidy up shared thumbnails: $e');
     }
   }
 
@@ -402,6 +441,63 @@ class MediaRenditions {
       metadata is Map<String, dynamic>
           ? PhotoMetadata.fromJson(metadata)
           : null,
+    );
+  }
+
+  // What names the kept thumbnail of a photo shared with the user, at the
+  // start of its rendition name. The renditions of the user's own photos are
+  // named after a random key, which never starts this way, or, for the
+  // oldest, after their path in URL-safe base64, which [_itemPathOf] is told
+  // to leave alone when it starts this way, so neither tidy-up takes the
+  // kept thumbnails for orphans.
+
+  static const String _sharedPrefix = 'shared-';
+
+  // The part of the name of the kept thumbnail of the shared photo at [url]
+  // before its suffix.
+
+  static String _sharedKey(String url) =>
+      '$_sharedPrefix${sha256.convert(utf8.encode(url))}';
+
+  static Future<String> _sharedPath(MediaItem item) async {
+    final root = await PodMediaService.rootPath();
+    return '$root/$thumbnailsFolderName/'
+        '${_sharedKey(item.url)}${RenditionLevel.small.suffix}';
+  }
+
+  // The kept thumbnail of [item], shared with the user, or null when there
+  // is none yet or it cannot be read, in which case the thumbnail is made
+  // from the original instead.
+
+  static Future<SmallRendition?> _readShared(MediaItem item) async {
+    try {
+      final content = await readPod(
+        await _sharedPath(item),
+        pathType: PathType.relativeToPod,
+      );
+      return decodeSmall(content);
+    } on ResourceNotExistException {
+      return null;
+    } on Object catch (e) {
+      debugPrint(
+        'PhotoPod: could not read the kept thumbnail of a shared '
+        'photo: $e',
+      );
+      return null;
+    }
+  }
+
+  static Future<void> _writeShared(
+    MediaItem item,
+    PhotoRenditions renditions,
+  ) async {
+    final folder = await _ensureFolder();
+    await writePodRetrying(
+      await _sharedPath(item),
+      encodeSmall(renditions.small, renditions.metadata),
+      createAcl: false,
+      overwrite: true,
+      inheritKeyFrom: folder,
     );
   }
 
@@ -582,7 +678,7 @@ class MediaRenditions {
     }
 
     final key = name.substring(0, dot);
-    if (isRandomFolderName(key)) return null;
+    if (isRandomFolderName(key) || key.startsWith(_sharedPrefix)) return null;
     try {
       return '$root/${utf8.decode(base64Url.decode(base64Url.normalize(key)))}';
     } on FormatException {

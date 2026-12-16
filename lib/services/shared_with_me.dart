@@ -45,6 +45,7 @@ import 'package:photopod/models/catalog_entry.dart';
 import 'package:photopod/models/media_item.dart';
 import 'package:photopod/services/media_catalog.dart';
 import 'package:photopod/services/media_names.dart' show isRandomStoredName;
+import 'package:photopod/services/media_renditions.dart';
 import 'package:photopod/services/pod_keys.dart';
 import 'package:photopod/services/pod_media_service.dart';
 import 'package:photopod/services/share_decline.dart';
@@ -353,6 +354,7 @@ class SharedWithMe extends ChangeNotifier {
       };
 
       final albums = <SharedAlbum>[];
+      var everyAlbumRead = true;
       for (final grant in sorted.albums) {
         if (ownPathOf(grant.url, ownRoot) != null) continue;
         final album = await _readAlbum(
@@ -361,7 +363,10 @@ class SharedWithMe extends ChangeNotifier {
           dataDir,
           ownRoot,
         );
-        if (album == null) continue;
+        if (album == null) {
+          everyAlbumRead = false;
+          continue;
+        }
         albums.add(album);
 
         // Sharing an album shares what is in it, so its photos are shown
@@ -401,6 +406,16 @@ class SharedWithMe extends ChangeNotifier {
       _error = null;
       _readAt = DateTime.now();
       unawaited(_resolveNames());
+
+      // The kept thumbnails of anything no longer shared with the user go,
+      // but only once every shared album has been read, so that an album
+      // that could not be read just now does not lose those of its photos.
+
+      if (everyAlbumRead) {
+        unawaited(
+          MediaRenditions.keepSharedOnly([for (final item in _items) item.url]),
+        );
+      }
     } on Object catch (e) {
       _error = '$e';
       debugPrint('PhotoPod: could not read what is shared with you: $e');
