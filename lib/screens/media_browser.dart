@@ -189,6 +189,10 @@ class MediaBrowserState extends State<MediaBrowser> {
 
   static final ValueNotifier<String?> _placesProgress = ValueNotifier(null);
 
+  /// Whether the user has asked for naming places to stop.
+
+  static bool _placesCancelled = false;
+
   /// Whether files are being dragged over the Library right now.
 
   bool _dragging = false;

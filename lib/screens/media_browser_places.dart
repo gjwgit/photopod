@@ -52,6 +52,15 @@ const int placeFailuresAllowed = 3;
 /// them to anyone they are shared with.
 
 extension MediaBrowserPlaces on MediaBrowserState {
+  /// Ask naming places to stop once the photo being looked up now is done,
+  /// for the Cancel on its progress card.
+
+  void _stopNamingPlaces() {
+    if (MediaBrowserState._placesProgress.value == null) return;
+    MediaBrowserState._placesCancelled = true;
+    MediaBrowserState._placesProgress.value = 'Stopping...';
+  }
+
   Future<void> _namePlaces(BuildContext context, List<MediaItem> items) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (MediaBrowserState._placesProgress.value != null) {
@@ -99,6 +108,7 @@ extension MediaBrowserPlaces on MediaBrowserState {
     );
     if (!go || !context.mounted) return;
 
+    MediaBrowserState._placesCancelled = false;
     MediaBrowserState._placesProgress.value = 'Naming places...';
     unawaited(_namePlacesInBackground(photos, messenger));
   }
@@ -114,6 +124,7 @@ extension MediaBrowserPlaces on MediaBrowserState {
     var noLocation = 0;
     var noName = 0;
     var failures = 0;
+    var stopped = false;
     String? problem;
     DateTime? lastAsked;
 
@@ -127,6 +138,10 @@ extension MediaBrowserPlaces on MediaBrowserState {
 
     try {
       for (final (i, item) in photos.indexed) {
+        if (MediaBrowserState._placesCancelled) {
+          stopped = true;
+          break;
+        }
         progress.value = 'Naming places: $i of ${photos.length}...';
 
         final metadata =
@@ -153,6 +168,13 @@ extension MediaBrowserPlaces on MediaBrowserState {
               : DateTime.now().difference(lastAsked);
           if (since < placeLookupInterval) {
             await Future<void>.delayed(placeLookupInterval - since);
+          }
+
+          // Cancel may have been pressed while waiting for a turn.
+
+          if (MediaBrowserState._placesCancelled) {
+            stopped = true;
+            break;
           }
           try {
             found = await reverseGeocode(latitude, longitude);
@@ -186,6 +208,7 @@ extension MediaBrowserPlaces on MediaBrowserState {
       problem = '$e';
     } finally {
       progress.value = null;
+      MediaBrowserState._placesCancelled = false;
     }
 
     messenger?.showSnackBar(
@@ -196,6 +219,7 @@ extension MediaBrowserPlaces on MediaBrowserState {
             noLocation: noLocation,
             noName: noName,
             problem: problem,
+            stopped: stopped,
           ),
         ),
       ),
@@ -210,9 +234,11 @@ extension MediaBrowserPlaces on MediaBrowserState {
     required int noLocation,
     required int noName,
     String? problem,
+    bool stopped = false,
   }) {
     String photos(int n) => n == 1 ? '1 photo' : '$n photos';
     return [
+      if (stopped) 'Stopped naming places.',
       if (named > 0)
         'Named the ${named == 1 ? 'place' : 'places'} of ${photos(named)}.'
       else

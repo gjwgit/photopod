@@ -145,6 +145,16 @@ extension MediaBrowserBody on MediaBrowserState {
                       _buildProgressBanner(
                         context,
                         MediaBrowserState._placesProgress,
+                        onCancel: _stopNamingPlaces,
+                        cancelTooltip: '''
+
+                        **Stop naming places**
+
+                        Stop once the photo being looked up now is done. The
+                        places already named are kept, and Name Places can be
+                        asked again for the rest.
+
+                        ''',
                       ),
                       _buildProgressBanner(
                         context,
@@ -419,12 +429,15 @@ extension MediaBrowserBody on MediaBrowserState {
 
   /// A small card saying what is going on in the background, and how far it
   /// has got, from [progress], such as sharing being updated. Nothing at all
-  /// when [progress] is null.
+  /// when [progress] is null. With [onCancel] it offers a Cancel button,
+  /// explained by [cancelTooltip].
 
   Widget _buildProgressBanner(
     BuildContext context,
-    ValueListenable<String?> progress,
-  ) => ValueListenableBuilder<String?>(
+    ValueListenable<String?> progress, {
+    VoidCallback? onCancel,
+    String cancelTooltip = '',
+  }) => ValueListenableBuilder<String?>(
     valueListenable: progress,
     builder: (context, message, _) {
       if (message == null) return const SizedBox.shrink();
@@ -459,6 +472,20 @@ extension MediaBrowserBody on MediaBrowserState {
                       style: TextStyle(color: scheme.onInverseSurface),
                     ),
                   ),
+                  if (onCancel != null) ...[
+                    const SizedBox(width: 8),
+                    MarkdownTooltip(
+                      message: cancelTooltip,
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                          foregroundColor: scheme.inversePrimary,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        onPressed: onCancel,
+                        child: const Text('Cancel'),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
