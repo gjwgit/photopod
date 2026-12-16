@@ -41,9 +41,11 @@ import 'package:photopod/models/favourites.dart';
 import 'package:photopod/models/media_item.dart';
 import 'package:photopod/models/photo_metadata.dart';
 import 'package:photopod/services/media_catalog.dart';
+import 'package:photopod/services/media_index.dart';
 import 'package:photopod/services/people.dart';
 import 'package:photopod/services/thumbnail_cache.dart';
 import 'package:photopod/utils/formatting.dart';
+import 'package:photopod/widgets/date_editor.dart';
 import 'package:photopod/widgets/face_avatar.dart';
 import 'package:photopod/widgets/label_editor.dart';
 import 'package:photopod/widgets/media_thumbnail.dart';
@@ -84,6 +86,7 @@ class _InfoDialogState extends State<_InfoDialog> {
   List<PhotoTag> _tags = const [];
   List<PhotoFace> _faces = const [];
   PhotoPlace? _place;
+  DateTime? _taken;
 
   /// Whether the item is one of the user's own, and so has a catalog entry
   /// to tag. What others share is not the user's to label.
@@ -98,6 +101,7 @@ class _InfoDialogState extends State<_InfoDialog> {
     _tags = entry?.tags ?? const [];
     _faces = entry?.faces ?? const [];
     _place = entry?.place;
+    _taken = MediaCatalog.takenOf(widget.item.path) ?? widget.item.taken;
     if (widget.item.isPhoto) _read();
   }
 
@@ -235,6 +239,15 @@ class _InfoDialogState extends State<_InfoDialog> {
       ),
       ..._unnamedFaces(),
       const Gap(16),
+      Text('Date taken', style: style),
+      const Gap(8),
+      DateEditor(
+        taken: _taken,
+        cameraTaken: _metadata?.taken,
+        fileModified: widget.item.modified,
+        onChanged: _saveTaken,
+      ),
+      const Gap(16),
       Text('Place', style: style),
       const Gap(8),
       PlaceEditor(
@@ -282,6 +295,12 @@ class _InfoDialogState extends State<_InfoDialog> {
         Text('People', style: style),
         const Gap(8),
         chips(_faces.map((face) => face.name), Icons.person_outline),
+      ],
+      if (_taken != null) ...[
+        const Gap(16),
+        Text('Date taken', style: style),
+        const Gap(8),
+        Text(formatDateTime(_taken)),
       ],
       if (place != null) ...[
         const Gap(16),
@@ -428,6 +447,23 @@ class _InfoDialogState extends State<_InfoDialog> {
     }
   }
 
+  // The new date is saved to the catalog, and the photo moved to that day
+  // in the timeline straight away.
+
+  Future<void> _saveTaken(DateTime taken) async {
+    final before = _taken;
+    final index = context.read<MediaIndex>();
+    setState(() => _taken = taken);
+    try {
+      await MediaCatalog.setTaken(widget.item.path, taken);
+      index.applyDates();
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() => _taken = before);
+      await showErrorDialog(context, 'The date was not saved', '$e');
+    }
+  }
+
   Future<void> _savePlace(PhotoPlace? place) async {
     final before = _place;
     setState(() => _place = place);
@@ -503,6 +539,7 @@ class _InfoDialogState extends State<_InfoDialog> {
       if (_tags.isNotEmpty) 'Tags: ${_tags.map((tag) => tag.label).join(', ')}',
       if (_faces.isNotEmpty)
         'People: ${_faces.map((face) => face.name).join(', ')}',
+      if (_taken != null) 'Date taken: ${formatDateTime(_taken)}',
       if (_place != null)
         'Place: ${_place!.name} (${_place!.latitude}, ${_place!.longitude})',
       if (metadata != null && !metadata.isEmpty) ...[

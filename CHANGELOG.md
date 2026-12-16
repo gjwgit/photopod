@@ -32,6 +32,7 @@ Williams](https://togaware.com/graham.williams.html).
 
 ## 1.3 AI Tools - Face and Tag
 
++ Get Info shows where the date taken came from and can set it [1.3.44 20261216 gjw]
 + Name Places progress card has a Cancel to stop part way [1.3.43 20261216 gjw]
 + More menu Name Places names where selected photos were taken [1.3.42 20261216 gjw]
 + Get Info can name the place a photo was taken from its GPS [1.3.41 20261216 gjw]

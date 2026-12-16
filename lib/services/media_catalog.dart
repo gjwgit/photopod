@@ -368,6 +368,18 @@ class MediaCatalog {
         }
       });
 
+  /// Say the item at [path] was taken at [taken], replacing whatever date it
+  /// had, as when the user sets it in Get Info.
+
+  static Future<void> setTaken(String path, DateTime taken) => _change((
+    entries,
+  ) {
+    final entry = _forUpdate(entries, path);
+    if (entry != null) {
+      entries[catalogKeyOf(path)] = entry.copyWith(taken: encodeDate(taken));
+    }
+  });
+
   /// Record what each photo in [details] says about itself, keyed by path,
   /// and store the catalog once for them all. A photo with no date yet takes
   /// the one in its details, or failing that its date in [dates].
