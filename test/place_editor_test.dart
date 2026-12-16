@@ -72,6 +72,36 @@ void main() {
       expect(places.single.source, userSource);
     });
 
+    test('names a point, keeping the point itself', () async {
+      late Uri asked;
+      final client = MockClient((request) async {
+        asked = request.url;
+        return http.Response(
+          jsonEncode({
+            'display_name': 'Acton, Canberra, Australian Capital Territory',
+            'lat': '-35.2777',
+            'lon': '149.1185',
+          }),
+          200,
+        );
+      });
+      final place = await reverseGeocode(-35.28, 149.12, client: client);
+      expect(asked.path, '/reverse');
+      expect(asked.queryParameters['lat'], '-35.28');
+      expect(asked.queryParameters['lon'], '149.12');
+      expect(place!.name, startsWith('Acton'));
+      expect(place.latitude, -35.28);
+      expect(place.longitude, 149.12);
+      expect(place.source, geocoderName);
+    });
+
+    test('names nothing where the geocoder knows nothing', () async {
+      final client = MockClient(
+        (_) async => http.Response(jsonEncode({'error': 'none'}), 200),
+      );
+      expect(await reverseGeocode(-40, 160, client: client), isNull);
+    });
+
     test('says when the lookup fails', () async {
       final client = MockClient((_) async => http.Response('busy', 503));
       expect(geocode('Canberra', client: client), throwsException);
@@ -145,5 +175,31 @@ void main() {
     await tester.tap(find.byTooltip('Forget this place'));
     expect(told, isTrue);
     expect(chosen, isNull);
+  });
+
+  testWidgets('the place a photo carries can be named', (tester) async {
+    PhotoPlace? chosen;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PlaceEditor(
+            place: null,
+            photoLocation: '35.28° S, 149.12° E',
+            photoPoint: (-35.28, 149.12),
+            onChanged: (place) => chosen = place,
+            naming: (latitude, longitude) async => PhotoPlace(
+              'Acton, Canberra',
+              latitude: latitude,
+              longitude: longitude,
+              source: geocoderName,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Name this place'));
+    await tester.pumpAndSettle();
+    expect(chosen!.name, 'Acton, Canberra');
+    expect(chosen!.latitude, -35.28);
   });
 }

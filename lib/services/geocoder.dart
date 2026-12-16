@@ -34,11 +34,20 @@ import 'package:http/http.dart' as http;
 import 'package:photopod/models/catalog_entry.dart';
 
 /// Who is asked, which is OpenStreetMap's Nominatim, the same project whose
-/// tiles the map draws by default. Only the text the user types is sent.
+/// tiles the map draws by default. Only the text the user types is sent, or,
+/// when the user asks for the place a photo was taken to be named, the
+/// coordinates the photo carries.
 
 const String geocoderName = 'OpenStreetMap';
 
 const String _endpoint = 'https://nominatim.openstreetmap.org/search';
+
+const String _reverseEndpoint = 'https://nominatim.openstreetmap.org/reverse';
+
+/// How closely [reverseGeocode] names a point: 14 is the suburb or village,
+/// which names where a photo was taken without giving away the street.
+
+const int reverseGeocodeZoom = 14;
 
 /// How many places are offered to choose from.
 
@@ -82,6 +91,48 @@ Future<List<PhotoPlace>> geocode(String text, {http.Client? client}) async {
       'limit': '$maxGeocodedPlaces',
     },
   );
+  final results = await _ask(uri, '"$query"', client);
+  if (results is! List) return const [];
+  return [for (final result in results) ?_placeOf(result)];
+}
+
+/// The name of the place at [latitude], [longitude], such as `Acton,
+/// Canberra, Australian Capital Territory, 2601, Australia`, or null when the
+/// geocoder knows of nothing there, out at sea for instance.
+///
+/// The place keeps the point it was asked about, the photo's own, rather
+/// than wherever the geocoder puts the middle of the suburb, and says it
+/// came from [geocoderName].
+
+Future<PhotoPlace?> reverseGeocode(
+  double latitude,
+  double longitude, {
+  http.Client? client,
+}) async {
+  final uri = Uri.parse(_reverseEndpoint).replace(
+    queryParameters: {
+      'lat': '$latitude',
+      'lon': '$longitude',
+      'format': 'jsonv2',
+      'zoom': '$reverseGeocodeZoom',
+    },
+  );
+  final result = await _ask(uri, 'this place', client);
+  if (result is! Map<String, dynamic>) return null;
+  final name = result['display_name'];
+  if (name is! String || name.trim().isEmpty) return null;
+  return PhotoPlace(
+    name,
+    latitude: latitude,
+    longitude: longitude,
+    source: geocoderName,
+  );
+}
+
+// Ask Nominatim [uri] and return what it says, decoded, saying what was
+// being looked up, [what], when it fails.
+
+Future<Object?> _ask(Uri uri, String what, http.Client? client) async {
   final headers = {
     if (!kIsWeb) 'User-Agent': 'PhotoPod (https://github.com/gjwgit/photopod)',
   };
@@ -102,13 +153,10 @@ Future<List<PhotoPlace>> geocode(String text, {http.Client? client}) async {
 
   if (response.statusCode != 200) {
     throw Exception(
-      '$geocoderName could not look up "$query" '
-      '(HTTP ${response.statusCode})',
+      '$geocoderName could not look up $what (HTTP ${response.statusCode})',
     );
   }
-  final results = jsonDecode(utf8.decode(response.bodyBytes));
-  if (results is! List) return const [];
-  return [for (final result in results) ?_placeOf(result)];
+  return jsonDecode(utf8.decode(response.bodyBytes));
 }
 
 PhotoPlace? _placeOf(Object? result) {

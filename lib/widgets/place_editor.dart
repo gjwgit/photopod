@@ -26,6 +26,7 @@
 library;
 
 import 'package:gap/gap.dart';
+import 'package:markdown_tooltip/markdown_tooltip.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:photopod/models/catalog_entry.dart';
@@ -35,12 +36,23 @@ import 'package:photopod/services/geocoder.dart';
 
 typedef PlaceLookup = Future<List<PhotoPlace>> Function(String text);
 
+/// Names the place at a point; see [reverseGeocode].
+
+typedef PlaceNaming =
+    Future<PhotoPlace?> Function(double latitude, double longitude);
+
 /// The place a photo was taken, with a field to type another.
 ///
 /// What is typed is looked up when the user presses Enter or the search
 /// button, never while they type, and the places found are offered to choose
 /// from, since a name such as `Richmond` means many places. Coordinates
 /// typed as `latitude, longitude` are taken as they stand.
+///
+/// A photo that carries its own coordinates but has no place yet offers to
+/// name where it was taken, looked up only when the user asks, since it sends
+/// the photo's coordinates to the geocoder. The name is kept with the photo,
+/// and so travels with it to whoever it is shared with, rather than each of
+/// them looking it up again.
 
 class PlaceEditor extends StatefulWidget {
   const PlaceEditor({
@@ -48,7 +60,9 @@ class PlaceEditor extends StatefulWidget {
     required this.place,
     required this.onChanged,
     this.photoLocation,
+    this.photoPoint,
     this.lookup = _geocode,
+    this.naming = reverseGeocode,
   });
 
   /// The place the user gave, if any.
@@ -60,11 +74,17 @@ class PlaceEditor extends StatefulWidget {
 
   final String? photoLocation;
 
+  /// The same as [photoLocation], as numbers, for naming the place.
+
+  final (double, double)? photoPoint;
+
   /// Called with the place chosen, or null when it is taken away.
 
   final ValueChanged<PhotoPlace?> onChanged;
 
   final PlaceLookup lookup;
+
+  final PlaceNaming naming;
 
   static Future<List<PhotoPlace>> _geocode(String text) => geocode(text);
 
@@ -82,6 +102,31 @@ class _PlaceEditorState extends State<PlaceEditor> {
   void dispose() {
     _field.dispose();
     super.dispose();
+  }
+
+  // Name the place the photo says it was taken, and keep that as its place.
+
+  Future<void> _name() async {
+    final point = widget.photoPoint;
+    if (point == null || _searching) return;
+    setState(() {
+      _searching = true;
+      _problem = null;
+      _found = const [];
+    });
+    try {
+      final place = await widget.naming(point.$1, point.$2);
+      if (!mounted) return;
+      if (place == null) {
+        setState(() => _problem = '$geocoderName has no name for this place');
+        return;
+      }
+      _choose(place);
+    } on Object catch (e) {
+      if (mounted) setState(() => _problem = '$e');
+    } finally {
+      if (mounted) setState(() => _searching = false);
+    }
   }
 
   Future<void> _search() async {
@@ -152,12 +197,35 @@ class _PlaceEditorState extends State<PlaceEditor> {
               ),
             ],
           )
-        else if (widget.photoLocation != null)
+        else if (widget.photoLocation != null) ...[
           Text(
             'The photo says it was taken at ${widget.photoLocation}. A place '
             'given here is used in its stead.',
             style: small,
           ),
+          if (widget.photoPoint != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: MarkdownTooltip(
+                message:
+                    '''
+
+                **Name this place**
+
+                Ask $geocoderName for the name of the suburb or town at the
+                coordinates the photo carries, and keep it as the photo's
+                place. Only the coordinates are sent. The name is saved with
+                the photo, so it travels to anyone the photo is shared with.
+
+                ''',
+                child: TextButton.icon(
+                  icon: const Icon(Icons.travel_explore, size: 18),
+                  label: const Text('Name this place'),
+                  onPressed: _searching ? null : _name,
+                ),
+              ),
+            ),
+        ],
         const Gap(8),
         TextField(
           controller: _field,

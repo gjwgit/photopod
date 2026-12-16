@@ -240,6 +240,9 @@ class _InfoDialogState extends State<_InfoDialog> {
       PlaceEditor(
         place: _place,
         photoLocation: _metadata?.coordinates,
+        photoPoint: _metadata?.hasLocation ?? false
+            ? (_metadata!.latitude!, _metadata!.longitude!)
+            : null,
         onChanged: _savePlace,
       ),
       const Gap(20),
