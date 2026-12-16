@@ -131,6 +131,15 @@ extension MediaBrowserBody on MediaBrowserState {
                     right: 0,
                     child: LinearProgressIndicator(minHeight: 2),
                   ),
+
+                // Sharing is updated in the background, so the photos stay
+                // usable meanwhile, with this saying that it is going on.
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 16,
+                  child: Center(child: _buildSharingBanner(context)),
+                ),
               ],
             ),
           ),
@@ -394,4 +403,50 @@ extension MediaBrowserBody on MediaBrowserState {
     final end = start + perPage;
     return items.sublist(start, end > items.length ? items.length : end);
   }
+
+  /// A small card saying that sharing is being updated, and how far it has
+  /// got, while that runs in the background. Nothing at all otherwise.
+
+  Widget _buildSharingBanner(BuildContext context) =>
+      ValueListenableBuilder<String?>(
+        valueListenable: MediaBrowserState._sharingProgress,
+        builder: (context, message, _) {
+          if (message == null) return const SizedBox.shrink();
+          final scheme = Theme.of(context).colorScheme;
+          return Semantics(
+            liveRegion: true,
+            label: message,
+            child: Material(
+              elevation: 4,
+              color: scheme.inverseSurface,
+              borderRadius: BorderRadius.circular(24),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: scheme.onInverseSurface,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Flexible(
+                      child: Text(
+                        message,
+                        style: TextStyle(color: scheme.onInverseSurface),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      );
 }

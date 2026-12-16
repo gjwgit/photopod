@@ -218,14 +218,24 @@ class AlbumSharing extends ChangeNotifier {
   /// leaves the record true to the Pod and the next plan tries only what is
   /// still outstanding. The caller must have secured the security key, since
   /// sharing an encrypted file shares its key.
+  ///
+  /// [onProgress] is told how many of the changes are done before each one
+  /// is started, and once more at the end, so a long run can say how far it
+  /// has got. Between changes the event loop is given a turn, so the app
+  /// keeps drawing while the Pod is busy.
 
-  Future<List<String>> apply(List<SharingChange> changes) async {
+  Future<List<String>> apply(
+    List<SharingChange> changes, {
+    void Function(int done, int total)? onProgress,
+  }) async {
     if (changes.isEmpty) return const [];
     final me = await getWebId();
     if (me == null) return const ['You need to be logged in to share.'];
 
     final failed = <String>[];
-    for (final change in changes) {
+    for (final (i, change) in changes.indexed) {
+      onProgress?.call(i, changes.length);
+      await Future<void>.delayed(Duration.zero);
       try {
         final url = await getFileUrl(change.path);
         if (change.ends) {
@@ -252,6 +262,7 @@ class AlbumSharing extends ChangeNotifier {
         failed.add('${_nameOf(change.path)}: $e');
       }
     }
+    onProgress?.call(changes.length, changes.length);
 
     await _save();
     notifyListeners();

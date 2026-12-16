@@ -169,6 +169,18 @@ class MediaBrowserState extends State<MediaBrowser> {
 
   bool _loggedOut = false;
 
+  /// What the background update of sharing is doing, shown over the photos
+  /// while it runs, or null when it is not running. It is kept beyond any
+  /// one section, since the update carries on when the user moves to
+  /// another, and only one update runs at a time.
+
+  static final ValueNotifier<String?> _sharingProgress = ValueNotifier(null);
+
+  /// Whether another change came along while sharing was being updated, so
+  /// that it is planned again, from what is now on the Pod, once it is done.
+
+  static bool _syncAgain = false;
+
   /// Whether files are being dragged over the Library right now.
 
   bool _dragging = false;

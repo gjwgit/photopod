@@ -267,101 +267,171 @@ extension MediaBrowserAlbums on MediaBrowserState {
   /// Nothing is asked of the Pod, and no security key is needed, when
   /// nothing has to change, which is the case for everyone who has never
   /// shared an album.
+  ///
+  /// Sharing many photos means a request or two to the Pod for each, which
+  /// can take a while, so it runs in the background, with a banner over the
+  /// photos saying how far it has got, and returns at once. A change made
+  /// while it runs is caught up straight after, planned afresh from what was
+  /// just done, rather than running alongside it.
 
   Future<void> _syncSharing(BuildContext context) async {
     // Without a login there is nothing to share.
 
     if (_loggedOut) return;
 
+    if (MediaBrowserState._sharingProgress.value != null) {
+      MediaBrowserState._syncAgain = true;
+      return;
+    }
+    MediaBrowserState._sharingProgress.value = 'Checking sharing...';
+    unawaited(_syncSharingInBackground(context));
+  }
+
+  Future<void> _syncSharingInBackground(BuildContext context) async {
+    // What is needed once the update is done is taken now, while the
+    // context is sure to be good, since the user may well have moved to
+    // another section by then.
+
     final sharing = context.read<AlbumSharing>();
     final favourites = context.read<Favourites>();
     final albums = context.read<Albums>();
-
-    final List<SharingChange> changes;
-    final Map<String, String> moved;
-    try {
-      changes = await sharing.plan({
-        favouritesAlbumName: favourites.paths,
-        for (final name in albums.names) name: albums.pathsOf(name),
-      });
-
-      // A shared album whose file has moved has to be shared again through
-      // the new one, or its recipients lose sight of the album itself.
-
-      moved = await sharing.albumFilesToCarry({
-        for (final name in [favouritesAlbumName, ...albums.names])
-          name: await _albumFileUrl(name),
-      });
-    } on Object catch (e) {
-      debugPrint('PhotoPod: could not plan album sharing: $e');
-      return;
-    }
-
-    // An album just shared, or unshared, or changed, carries the details of
-    // its photos to match.
-
-    SharedDetails.carrySoon(delay: Duration.zero);
-    if ((changes.isEmpty && moved.isEmpty) || !context.mounted) return;
-
-    // Sharing an encrypted photo shares its key, so the key has to be in
-    // hand first.
-
-    if (!await _ensureSecurityKey(context)) return;
-    if (!context.mounted) return;
-
     final shared = context.read<SharedWithMe>();
-    final failed = await showWorking(
-      context,
-      'Updating sharing...',
-      () async => [
-        ...await sharing.carryAlbumFiles(moved),
-        ...await sharing.apply(changes),
-      ],
-    );
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final root = Navigator.of(context, rootNavigator: true).context;
 
-    // The photos just shared or unshared through their albums gain or lose
-    // the two-people mark.
+    final failed = <String>[];
+    final granted = <String>{};
+    final unshared = <String>{};
+    final through = <String>{};
+    try {
+      do {
+        MediaBrowserState._syncAgain = false;
+        MediaBrowserState._sharingProgress.value = 'Checking sharing...';
 
-    await shared.load(force: true);
-    if (!context.mounted) return;
+        final List<SharingChange> changes;
+        final Map<String, String> moved;
+        try {
+          changes = await sharing.plan({
+            favouritesAlbumName: favourites.paths,
+            for (final name in albums.names) name: albums.pathsOf(name),
+          });
 
-    // Say what was done, since the photos are shared only after the share
-    // dialogue closes, and nothing else shows that it has happened.
+          // A shared album whose file has moved has to be shared again
+          // through the new one, or its recipients lose sight of the album
+          // itself.
 
-    if (failed.isEmpty) {
-      final granted = {
-        for (final change in changes)
-          if (!change.ends) change.path,
-      }.length;
-      final unshared = {
-        for (final change in changes)
-          if (change.ends) change.path,
-      }.length;
-      String count(int n) => n == 1 ? '1 photo' : '$n photos';
-      final done = [
-        if (granted > 0) 'shared ${count(granted)}',
-        if (unshared > 0) 'unshared ${count(unshared)}',
-      ].join(' and ');
-      if (done.isNotEmpty) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          SnackBar(
-            content: Text(
-              'Sharing is up to date: '
-              '$done through their albums.',
-            ),
+          moved = await sharing.albumFilesToCarry({
+            for (final name in [favouritesAlbumName, ...albums.names])
+              name: name == favouritesAlbumName
+                  ? await Favourites.fileUrl()
+                  : await albums.fileUrlOf(name),
+          });
+        } on Object catch (e) {
+          debugPrint('PhotoPod: could not plan album sharing: $e');
+          return;
+        }
+
+        // An album just shared, or unshared, or changed, carries the
+        // details of its photos to match.
+
+        SharedDetails.carrySoon(delay: Duration.zero);
+        if (changes.isEmpty && moved.isEmpty) continue;
+
+        // Sharing an encrypted photo shares its key, so the key has to be
+        // in hand first.
+
+        if (!root.mounted) return;
+        if (!await _ensureSecurityKey(root)) return;
+
+        MediaBrowserState._sharingProgress.value = 'Updating sharing...';
+        failed.addAll(await sharing.carryAlbumFiles(moved));
+        failed.addAll(
+          await sharing.apply(
+            changes,
+            onProgress: (done, total) =>
+                MediaBrowserState._sharingProgress.value =
+                    'Updating sharing: $done of $total...',
           ),
         );
+        // Which albums the newly shared photos were shared through: those
+        // shared with the recipient that hold the photo.
+
+        for (final change in changes) {
+          if (change.ends) {
+            unshared.add(change.path);
+            continue;
+          }
+          granted.add(change.path);
+          for (final name in [favouritesAlbumName, ...albums.names]) {
+            final paths = name == favouritesAlbumName
+                ? favourites.paths
+                : albums.pathsOf(name);
+            if (paths.contains(change.path) &&
+                sharing.recipientsOf(name).containsKey(change.key)) {
+              through.add(name);
+            }
+          }
+        }
+
+        // The photos just shared or unshared through their albums gain or
+        // lose the two-people mark.
+
+        await shared.load(force: true);
+      } while (MediaBrowserState._syncAgain);
+    } finally {
+      MediaBrowserState._sharingProgress.value = null;
+    }
+
+    // Say what was done, since the update ran in the background and the
+    // banner has now gone.
+
+    if (failed.isEmpty) {
+      final message = _sharingDoneMessage(
+        granted: granted.length,
+        unshared: unshared.length,
+        through: through.toList()..sort(),
+      );
+      if (message != null) {
+        messenger?.showSnackBar(SnackBar(content: Text(message)));
       }
       return;
     }
 
+    if (!root.mounted) return;
     await showErrorDialog(
-      context,
+      root,
       'Some photos could not be shared or unshared',
       'The albums are as you left them, and PhotoPod will try these again '
           'the next time a shared album changes or you refresh the '
           'albums.\n\n${failed.join('\n\n')}',
     );
+  }
+
+  /// What to say once sharing has been brought up to date: how many photos
+  /// were newly shared, and through which albums, and how many are no longer
+  /// shared, or null when nothing changed. For example, `Sharing is up to
+  /// date: shared 12 new photos through the "Holidays" album.`
+
+  static String? _sharingDoneMessage({
+    required int granted,
+    required int unshared,
+    required List<String> through,
+  }) {
+    String photos(int n) => n == 1 ? 'photo' : 'photos';
+    final albums = through.map((name) => '"$name"').toList();
+    final where = switch (albums.length) {
+      0 => '',
+      1 => ' through the ${albums.single} album',
+      _ =>
+        ' through the ${albums.sublist(0, albums.length - 1).join(', ')} '
+            'and ${albums.last} albums',
+    };
+    final parts = [
+      if (granted > 0) 'shared $granted new ${photos(granted)}$where',
+      if (unshared > 0) 'unshared $unshared ${photos(unshared)}',
+    ];
+    if (parts.isEmpty) return null;
+    return 'Sharing is up to date: ${parts.join(' and ')}.';
   }
 
   /// Keep the files of the shared albums carrying the details of their

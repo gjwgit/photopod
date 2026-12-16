@@ -32,6 +32,7 @@ Williams](https://togaware.com/graham.williams.html).
 
 ## 1.3 AI Tools - Face and Tag
 
++ Sharing updates in the background, naming the album when done [1.3.39 20261216 gjw]
 + Photo tooltips explain with a headline and description [1.3.38 20261216 gjw]
 + Shared albums carry date, place, tags, people to recipients [1.3.37 20261216 gjw]
 + Add to album ticks the albums a photo is in, untick removes [1.3.36 20261216 gjw]
