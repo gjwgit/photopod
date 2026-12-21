@@ -117,7 +117,6 @@ class _AppScaffoldState extends State<AppScaffold> {
     return SolidScaffold(
       controller: _scaffoldController,
       hideNavRail: false,
-      enableProfile: true,
       onLogout: (context) {
         // Nothing held for the Pod that has just been left should be waiting
         // for whoever logs in next.
