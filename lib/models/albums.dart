@@ -44,6 +44,7 @@ import 'package:photopod/services/pod_media_service.dart';
 import 'package:photopod/services/shared_details.dart';
 import 'package:photopod/utils/name_validator.dart';
 
+part 'albums_codec.dart';
 part 'albums_details.dart';
 
 /// The folder, inside the album root, that holds one JSON file per album.
@@ -78,101 +79,6 @@ String? albumNameOfFile(String rawName) {
 /// system album, so no album of the user's own may take the same name.
 
 const String favouritesAlbumName = 'Favourites';
-
-/// Render [paths] as the JSON an album file holds, with the album's [name]
-/// when it has one: Favourites, whose file is named for what it is, does not
-/// need it.
-///
-/// The same shape as the list of favourites, and for the same reason sorted,
-/// so that the same album always produces the same bytes. The name is inside
-/// the file, encrypted, rather than in its URL, which is also what lets
-/// someone the album is shared with see it.
-
-String encodeAlbum(
-  Iterable<String> paths, {
-  String? name,
-  Map<String, Object>? details,
-}) {
-  final sorted = paths.toList()..sort();
-  return const JsonEncoder.withIndent('  ').convert({
-    'version': 1,
-    'name': ?name,
-    'items': sorted,
-    if (details != null && details.isNotEmpty) detailsKey: details,
-  });
-}
-
-/// The album name [encodeAlbum] wrote into [text], or null when there is
-/// none, as in an album written before names were kept inside the file.
-
-String? decodeAlbumName(String text) {
-  try {
-    final decoded = jsonDecode(text);
-    final name = decoded is Map<String, dynamic> ? decoded['name'] : null;
-    return name is String && name.trim().isNotEmpty ? name : null;
-  } on FormatException {
-    return null;
-  }
-}
-
-/// Read back what [encodeAlbum] wrote.
-///
-/// A damaged file yields an empty album rather than an error, so one bad file
-/// cannot keep the user away from every other album.
-
-Set<String> decodeAlbum(String text) {
-  try {
-    final decoded = jsonDecode(text);
-    final list = decoded is Map<String, dynamic> ? decoded['items'] : decoded;
-    if (list is! List) return <String>{};
-    return {
-      for (final entry in list)
-        if (entry is String && entry.isNotEmpty) entry,
-    };
-  } on FormatException {
-    return <String>{};
-  }
-}
-
-/// The file, on this device, that holds which photos kept on this device
-/// are in which album; see [Albums].
-
-const String deviceAlbumsFileName = 'albums.json';
-
-/// Render the albums [albums], each a set of paths, as the JSON the file of
-/// albums on this device holds, sorted so that the same albums always
-/// produce the same bytes.
-
-String encodeDeviceAlbums(Map<String, Set<String>> albums) {
-  final names = albums.keys.toList()..sort();
-  return const JsonEncoder.withIndent('  ').convert({
-    'version': 1,
-    'albums': {
-      for (final name in names) name: (albums[name]!.toList()..sort()),
-    },
-  });
-}
-
-/// Read back what [encodeDeviceAlbums] wrote. Anything that is not the
-/// expected shape is passed over.
-
-Map<String, Set<String>> decodeDeviceAlbums(String text) {
-  try {
-    final decoded = jsonDecode(text);
-    final albums = decoded is Map<String, dynamic> ? decoded['albums'] : null;
-    if (albums is! Map<String, dynamic>) return {};
-    return {
-      for (final entry in albums.entries)
-        if (entry.key.trim().isNotEmpty && entry.value is List)
-          entry.key: {
-            for (final path in entry.value as List)
-              if (path is String && isDevicePath(path)) path,
-          },
-    };
-  } on FormatException {
-    return {};
-  }
-}
 
 /// Check [name] as the name of a new album, returning why it cannot be used,
 /// or null when it is fine.

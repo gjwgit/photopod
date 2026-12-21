@@ -33,7 +33,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:photopod/dialogs/duplicate_dialog.dart';
 import 'package:photopod/models/catalog_entry.dart';
 import 'package:photopod/models/photo_metadata.dart';
-import 'package:photopod/services/media_catalog.dart';
+import 'package:photopod/services/catalog_codec.dart';
 import 'package:photopod/services/media_duplicates.dart';
 
 final String _hash = contentHashOf(Uint8List.fromList(utf8.encode('photo')));

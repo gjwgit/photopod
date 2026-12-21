@@ -92,6 +92,65 @@ List<Widget> infoSection(
   const Gap(4),
 ];
 
+/// What the photo [item] says about itself, from its [metadata], or that it
+/// is still [reading] it.
+///
+/// Videos carry no EXIF block that PhotoPod can read without decoding the
+/// whole file, so they get nothing here rather than an empty heading.
+
+List<Widget> photoSection(
+  BuildContext context,
+  MediaItem item,
+  PhotoMetadata? metadata, {
+  required bool reading,
+}) {
+  if (!item.isPhoto) return const [];
+
+  if (reading) {
+    return [
+      const Gap(20),
+      Row(
+        children: [
+          const SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const Gap(12),
+          Text(
+            'Reading the photo...',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    ];
+  }
+
+  if (metadata == null || metadata.isEmpty) {
+    return [
+      const Gap(20),
+      Text(
+        'This photo carries no camera or location information.',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    ];
+  }
+
+  final rows = <(String, String)>[
+    if (metadata.width != null && metadata.height != null)
+      ('Dimensions', formatDimensions(metadata)),
+    if (metadata.taken != null) ('Taken', formatDateTime(metadata.taken)),
+    if (metadata.camera != null) ('Camera', metadata.camera!),
+    if (metadata.lens != null) ('Lens', metadata.lens!),
+    if (metadata.exposure != null) ('Exposure', metadata.exposure!),
+    if (metadata.coordinates != null) ('Location', metadata.coordinates!),
+    if (metadata.altitude != null)
+      ('Altitude', '${metadata.altitude!.round()} m'),
+  ];
+
+  return infoSection(context, 'In the photo', rows);
+}
+
 /// The width and height of a photo, and its megapixels when there are any
 /// to speak of.
 

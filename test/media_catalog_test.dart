@@ -29,7 +29,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:photopod/models/catalog_entry.dart';
 import 'package:photopod/models/photo_metadata.dart';
-import 'package:photopod/services/media_catalog.dart';
+import 'package:photopod/services/catalog_codec.dart';
 import 'package:photopod/services/media_names.dart';
 
 const String _key = '3f9c0000000000000000000000000000';

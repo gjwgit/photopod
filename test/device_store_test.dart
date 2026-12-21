@@ -32,8 +32,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:photopod/models/albums.dart';
 import 'package:photopod/models/media_item.dart';
+import 'package:photopod/services/catalog_codec.dart';
 import 'package:photopod/services/device_store.dart';
-import 'package:photopod/services/media_catalog.dart';
 
 void main() {
   group('DeviceStore.newPath', () {

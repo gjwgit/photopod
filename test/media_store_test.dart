@@ -28,7 +28,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:photopod/models/albums.dart';
-import 'package:photopod/services/media_catalog.dart';
+import 'package:photopod/services/catalog_codec.dart';
 import 'package:photopod/services/media_names.dart';
 import 'package:photopod/services/media_store.dart';
 import 'package:photopod/services/store_migration.dart';

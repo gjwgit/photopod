@@ -32,6 +32,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'package:photopod/dialogs/info_details.dart';
+import 'package:photopod/dialogs/info_shared_labels.dart';
 import 'package:photopod/dialogs/message_dialog.dart';
 import 'package:photopod/dialogs/person_dialogs.dart';
 import 'package:photopod/models/albums.dart';
@@ -172,8 +173,15 @@ class _InfoDialogState extends State<_InfoDialog> {
               if (_labellable)
                 ..._buildLabels(context)
               else
-                ..._buildSharedLabels(context),
-              ..._buildPhotoSection(context),
+                ...sharedLabels(
+                  context,
+                  title: _title?.text,
+                  tags: _tags,
+                  faces: _faces,
+                  taken: _taken,
+                  place: _place?.name,
+                ),
+              ...photoSection(context, item, _metadata, reading: _reading),
             ],
           ),
         ),
@@ -258,56 +266,6 @@ class _InfoDialogState extends State<_InfoDialog> {
             : null,
         onChanged: _savePlace,
       ),
-      const Gap(20),
-    ];
-  }
-
-  // What the owner of a photo shared with the user says of it, carried with
-  // the album it came in, to be read but not changed.
-
-  List<Widget> _buildSharedLabels(BuildContext context) {
-    final style = Theme.of(context).textTheme.labelLarge;
-    Widget chips(Iterable<String> labels, IconData icon) => Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final label in labels)
-          Chip(avatar: Icon(icon, size: 18), label: Text(label)),
-      ],
-    );
-    final title = _title?.text;
-    final place = _place?.name;
-    return [
-      if (title != null) ...[
-        const Gap(16),
-        Text('Title', style: style),
-        const Gap(8),
-        Text(title),
-      ],
-      if (_tags.isNotEmpty) ...[
-        const Gap(16),
-        Text('Tags', style: style),
-        const Gap(8),
-        chips(_tags.map((tag) => tag.label), Icons.sell_outlined),
-      ],
-      if (_faces.isNotEmpty) ...[
-        const Gap(16),
-        Text('People', style: style),
-        const Gap(8),
-        chips(_faces.map((face) => face.name), Icons.person_outline),
-      ],
-      if (_taken != null) ...[
-        const Gap(16),
-        Text('Date taken', style: style),
-        const Gap(8),
-        Text(formatDateTime(_taken)),
-      ],
-      if (place != null) ...[
-        const Gap(16),
-        Text('Place', style: style),
-        const Gap(8),
-        Text(place),
-      ],
       const Gap(20),
     ];
   }
@@ -474,59 +432,6 @@ class _InfoDialogState extends State<_InfoDialog> {
       setState(() => _place = before);
       await showErrorDialog(context, 'The place was not saved', '$e');
     }
-  }
-
-  // What the photo says about itself. Videos carry no EXIF block that
-  // PhotoPod can read without decoding the whole file, so they get nothing
-  // here rather than an empty heading.
-
-  List<Widget> _buildPhotoSection(BuildContext context) {
-    if (!widget.item.isPhoto) return const [];
-
-    if (_reading) {
-      return [
-        const Gap(20),
-        Row(
-          children: [
-            const SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-            const Gap(12),
-            Text(
-              'Reading the photo...',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-        ),
-      ];
-    }
-
-    final metadata = _metadata;
-    if (metadata == null || metadata.isEmpty) {
-      return [
-        const Gap(20),
-        Text(
-          'This photo carries no camera or location information.',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      ];
-    }
-
-    final rows = <(String, String)>[
-      if (metadata.width != null && metadata.height != null)
-        ('Dimensions', formatDimensions(metadata)),
-      if (metadata.taken != null) ('Taken', formatDateTime(metadata.taken)),
-      if (metadata.camera != null) ('Camera', metadata.camera!),
-      if (metadata.lens != null) ('Lens', metadata.lens!),
-      if (metadata.exposure != null) ('Exposure', metadata.exposure!),
-      if (metadata.coordinates != null) ('Location', metadata.coordinates!),
-      if (metadata.altitude != null)
-        ('Altitude', '${metadata.altitude!.round()} m'),
-    ];
-
-    return infoSection(context, 'In the photo', rows);
   }
 
   Future<void> _copy(BuildContext context) async {

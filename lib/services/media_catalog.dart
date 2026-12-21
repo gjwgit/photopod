@@ -27,7 +27,6 @@
 library;
 
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
@@ -36,6 +35,7 @@ import 'package:solidpod/solidpod.dart' show isUserLoggedIn;
 import 'package:photopod/models/catalog_entry.dart';
 import 'package:photopod/models/media_item.dart' show isDevicePath;
 import 'package:photopod/models/photo_metadata.dart';
+import 'package:photopod/services/catalog_codec.dart';
 import 'package:photopod/services/device_store.dart';
 import 'package:photopod/services/encrypted_json_file.dart';
 import 'package:photopod/services/media_names.dart';
@@ -48,64 +48,8 @@ import 'package:photopod/services/pod_media_service.dart';
 
 const String catalogFileName = 'catalog.json';
 
-const int catalogVersion = 2;
-
 const EncryptedJsonFile _file = EncryptedJsonFile(catalogFileName);
 const EncryptedJsonFile _legacy = EncryptedJsonFile(namesFileName);
-
-/// The key the item at Pod-relative [path] is catalogued under: the random
-/// part of its stored name, which stays the same wherever the item is moved,
-/// or for an item from before random names, its path.
-
-String catalogKeyOf(String path) {
-  final stored = path.substring(path.lastIndexOf('/') + 1);
-  return randomKeyOf(stored) ?? (isRandomFolderName(stored) ? stored : path);
-}
-
-/// Render [entries], keyed as [catalogKeyOf] keys them, as the JSON the Pod
-/// holds, sorted so that the same catalog always produces the same bytes.
-
-String encodeCatalog(Map<String, CatalogEntry> entries) {
-  final keys = entries.keys.toList()..sort();
-  return const JsonEncoder.withIndent('  ').convert({
-    'version': catalogVersion,
-    'items': {for (final key in keys) key: entries[key]!.toJson()},
-  });
-}
-
-/// Read back what [encodeCatalog] wrote. Anything that is not the expected
-/// shape yields an empty catalog rather than an error, so the files show
-/// under their stored names instead of not at all.
-
-Map<String, CatalogEntry> decodeCatalog(String text) {
-  try {
-    final decoded = jsonDecode(text);
-    final items = decoded is Map<String, dynamic> ? decoded['items'] : null;
-    if (items is! Map<String, dynamic>) return {};
-    return {
-      for (final item in items.entries)
-        item.key: ?CatalogEntry.fromJson(item.value),
-    };
-  } on FormatException {
-    return {};
-  }
-}
-
-/// The catalog the table of names [text] amounts to: one entry for each path
-/// it names or dates.
-
-Map<String, CatalogEntry> catalogFromNames(String text) {
-  final names = decodeNames(text);
-  final dates = decodeDates(text);
-  return {
-    for (final path in {...names.keys, ...dates.keys})
-      catalogKeyOf(path): CatalogEntry(
-        path,
-        name: names[path],
-        taken: dates[path],
-      ),
-  };
-}
 
 /// Everything PhotoPod knows about each of the user's photos, videos and
 /// folders, beyond what the Pod itself reports: the name the user gave it,
