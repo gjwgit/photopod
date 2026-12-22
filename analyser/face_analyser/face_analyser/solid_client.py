@@ -65,6 +65,18 @@ class SolidError(Exception):
         super().__init__(message)
         self.status_code = status_code
 
+    @property
+    def transient(self) -> bool:
+        """Whether asking again later may succeed.
+
+        A server that cannot be reached, is starting or restarting (Caddy
+        answers 502 or 503 until the Solid server is up), or is too busy, is
+        not a fault in the Analyser's configuration.
+        """
+
+        code = self.status_code
+        return code is None or code >= 500 or code in (408, 425, 429)
+
 
 class NotFoundError(SolidError):
     """Raised when a resource does not exist."""
@@ -174,14 +186,24 @@ class SolidClient:
 
     def _token_endpoint(self) -> str:
         url = f'{self._server}/.well-known/openid-configuration'
-        response = self._http.get(url, headers={'Accept': 'application/json'})
+        try:
+            response = self._http.get(
+                url, headers={'Accept': 'application/json'})
+        except httpx.TransportError as e:
+            raise SolidError(f'cannot reach {url}: {e!r}') from e
         if response.status_code != 200:
             raise SolidError(
-                f'cannot read {url}: HTTP {response.status_code}',
+                f'cannot read {url}: HTTP {response.status_code}: '
+                f'{response.text[:200]}',
                 response.status_code)
-        endpoint = response.json().get('token_endpoint')
+        try:
+            endpoint = response.json().get('token_endpoint')
+        except ValueError as e:
+            raise SolidError(f'{url} is not JSON: {response.text[:200]}',
+                             response.status_code) from e
         if not endpoint:
-            raise SolidError('server metadata has no token_endpoint')
+            raise SolidError('server metadata has no token_endpoint',
+                             response.status_code)
         return endpoint
 
     def login(self) -> None:
@@ -205,9 +227,13 @@ class SolidClient:
                 content='grant_type=client_credentials&scope=webid',
             )
 
-        response = attempt(None)
-        if response.status_code in (400, 401) and 'DPoP-Nonce' in response.headers:
-            response = attempt(response.headers['DPoP-Nonce'])
+        try:
+            response = attempt(None)
+            if (response.status_code in (400, 401)
+                    and 'DPoP-Nonce' in response.headers):
+                response = attempt(response.headers['DPoP-Nonce'])
+        except httpx.TransportError as e:
+            raise SolidError(f'cannot reach {endpoint}: {e!r}') from e
         if response.status_code != 200:
             raise SolidError(
                 f'login failed: HTTP {response.status_code}: '

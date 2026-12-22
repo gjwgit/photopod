@@ -122,7 +122,15 @@ def items_in(members: list[str]) -> list[InboxItem]:
 
 def decrypt_document(text: str, file_url: str,
                      keys: dict[str, bytes], config: Config) -> str:
-    """The plaintext of a solidpod-encrypted turtle document.
+    """The plaintext of a solidpod-encrypted turtle document."""
+
+    return open_document(text, file_url, keys, config)[0]
+
+
+def open_document(text: str, file_url: str, keys: dict[str, bytes],
+                  config: Config) -> tuple[str, str | None]:
+    """The plaintext of a solidpod-encrypted turtle document, and the
+    encryption version it names, if any (see crypto.ENC_VERSION_GCM).
 
     The same rules as HealthPod's analyser: the folder the document names
     (`inheritKeyFrom`) wins, then a key shared for the file itself, then one
@@ -155,7 +163,9 @@ def decrypt_document(text: str, file_url: str,
     if key is None:
         raise crypto.DecryptionError('no key has been shared for this file')
 
-    return crypto.aes_ctr_decrypt(enc_data, key, base64.b64decode(iv_b64))
+    version = turtle.single(record.get(paths.APPS_TERMS + 'encVersion'))
+    return crypto.decrypt_content(
+        enc_data, key, base64.b64decode(iv_b64), version), version
 
 
 def decode_request(plaintext: str, request_format: str = REQUEST_FORMAT

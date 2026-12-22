@@ -422,6 +422,14 @@ sudo systemd-run --pipe --wait -p User=photopod \
 | the security key does not unlock the Pod | not the key chosen in step 2              |
 | no WebSocketChannel2023                  | the server's notifications are off        |
 | a connection timeout                     | the host cannot reach the Solid server    |
+| `FAIL  … the GCM tag does not match`     | the key shared is not the photo's         |
+| `FAIL  … unknown encryption version`     | a newer solidpod than this service        |
+
+For each inbox shared, `check` tries the key shared on every photo waiting,
+and says how each is encrypted. solidpod before 2.1.3 wrote AES-SIC and named
+no version; from 2.1.3 it writes AES-GCM, `encVersion "v2"`. The service reads
+both, and answers each photo as it was written, so that the PhotoPod that
+asked, however old, can read the answer.
 
 ### 8. Start it
 
@@ -476,6 +484,16 @@ cannot be run by `photopod`; remove `.venv` and run
 Exit status 2 is a configuration error, such as missing models, missing
 credentials or a security key that does not unlock the Pod. systemd does not
 restart the service after it; `run.sh check` says which.
+
+A Solid server that is down or restarting is not a configuration error. When
+it cannot be reached, or answers 5xx (Caddy answers 502 until the server
+behind it is up), the service logs `The Solid server is not ready` and tries
+again, at intervals growing to five minutes, until it answers. `systemctl
+status` cuts long lines short; read the whole message with:
+
+```bash
+journalctl -u photopod-face-analyser -n 50 --no-pager -l
+```
 
 ### Updating
 
