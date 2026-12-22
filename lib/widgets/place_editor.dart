@@ -31,6 +31,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:photopod/models/catalog_entry.dart';
 import 'package:photopod/services/geocoder.dart';
+import 'package:photopod/widgets/tip_icon_button.dart';
 
 /// Looks up the places a name could mean; see [geocode].
 
@@ -190,9 +191,17 @@ class _PlaceEditorState extends State<PlaceEditor> {
                   ],
                 ),
               ),
-              IconButton(
+              TipIconButton(
                 icon: const Icon(Icons.close, size: 18),
-                tooltip: 'Forget this place',
+                label: 'Forget this place',
+                tooltip: '''
+
+                **Forget this place**
+
+                Take away the place given here, so the place the photo itself
+                records, if any, is used again.
+
+                ''',
                 onPressed: () => widget.onChanged(null),
               ),
             ],
@@ -250,9 +259,17 @@ class _PlaceEditorState extends State<PlaceEditor> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                   )
-                : IconButton(
+                : TipIconButton(
                     icon: const Icon(Icons.search),
-                    tooltip: 'Look up this place',
+                    label: 'Look up this place',
+                    tooltip: '''
+
+                    **Look up this place**
+
+                    Search for the place typed here, then pick the right one from
+                    the list.
+
+                    ''',
                     onPressed: _search,
                   ),
           ),

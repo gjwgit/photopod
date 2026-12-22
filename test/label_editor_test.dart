@@ -26,6 +26,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:markdown_tooltip/markdown_tooltip.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:photopod/models/catalog_entry.dart' show userSource;
@@ -78,8 +79,10 @@ void main() {
     );
     expect(find.byIcon(Icons.auto_awesome), findsOneWidget);
     expect(
-      find.byTooltip(
-        'Suggested by teepod:vision (93% sure). Take it off if it is wrong.',
+      find.byWidgetPredicate(
+        (w) =>
+            w is MarkdownTooltip &&
+            w.message.contains('Suggested by teepod:vision (93% sure).'),
       ),
       findsOneWidget,
     );
@@ -110,7 +113,12 @@ void main() {
         (text: 'ocean', source: userSource, confidence: null),
       ],
     );
-    await tester.tap(find.byTooltip('Remove "ocean"'));
+    await tester.tap(
+      find.descendant(
+        of: find.widgetWithText(InputChip, 'ocean'),
+        matching: find.byIcon(Icons.clear),
+      ),
+    );
     expect(calls.removed, [1]);
   });
 

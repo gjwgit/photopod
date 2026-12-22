@@ -36,6 +36,7 @@ import 'package:photopod/models/media_item.dart';
 import 'package:photopod/services/media_names.dart' show isRandomStoredName;
 import 'package:photopod/services/pod_keys.dart';
 import 'package:photopod/services/pod_media_ops.dart';
+import 'package:photopod/widgets/tip_icon_button.dart';
 
 /// Share [items] with other Solid users.
 ///
@@ -225,9 +226,16 @@ class _ShareDialog extends StatelessWidget {
                   Expanded(
                     child: Text(title, style: theme.textTheme.titleMedium),
                   ),
-                  IconButton(
+                  TipIconButton(
                     icon: const Icon(Icons.close),
-                    tooltip: 'Close',
+                    label: 'Close',
+                    tooltip: '''
+
+                    **Close**
+
+                    Close this window.
+
+                    ''',
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],

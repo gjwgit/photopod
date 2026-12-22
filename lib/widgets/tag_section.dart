@@ -26,6 +26,7 @@
 library;
 
 import 'package:gap/gap.dart';
+import 'package:markdown_tooltip/markdown_tooltip.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:photopod/services/tags.dart';
@@ -82,8 +83,15 @@ class TagSection extends StatelessWidget {
         children: [
           Row(
             children: [
-              Tooltip(
-                message: entry.category,
+              MarkdownTooltip(
+                message:
+                    '''
+
+                **${entry.category}**
+
+                The kind of thing this tag is.
+
+                ''',
                 child: Icon(
                   categoryIcon(entry.category),
                   color: theme.colorScheme.primary,

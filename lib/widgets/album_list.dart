@@ -368,11 +368,22 @@ class _AlbumHeader extends StatelessWidget {
           ),
           if (album.isFromOthers || album.isSharedOut) ...[
             const SizedBox(width: 8),
-            Tooltip(
+            MarkdownTooltip(
               message: album.isFromOthers
-                  ? 'Shared with you by ${webIdLabel(album.sharedBy!)}\n'
-                        '${album.sharedBy}'
-                  : 'You have shared this album',
+                  ? '''
+
+                  **Shared with you by ${webIdLabel(album.sharedBy!)}**
+
+                  ${album.sharedBy}
+
+                  '''
+                  : '''
+
+                  **Shared by you**
+
+                  You have shared this album with other Solid users.
+
+                  ''',
               child: Semantics(
                 label: album.isFromOthers
                     ? 'Shared with you by ${webIdLabel(album.sharedBy!)}'

@@ -26,6 +26,7 @@
 library;
 
 import 'package:gap/gap.dart';
+import 'package:markdown_tooltip/markdown_tooltip.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:photopod/constants/analyser.dart';
@@ -127,12 +128,23 @@ class _LabelEditorState extends State<LabelEditor> {
             runSpacing: 6,
             children: [
               for (final (index, label) in widget.labels.indexed)
-                Tooltip(
+                MarkdownTooltip(
                   message: label.source == userSource
-                      ? 'Added by you'
-                      : 'Suggested by ${label.source == Analyser.source ? Analyser.displayName : label.source}'
-                            '${label.confidence == null ? '' : ' (${(label.confidence! * 100).round()}% sure)'}'
-                            '. Take it off if it is wrong.',
+                      ? '''
+
+                      **${label.text}**
+
+                      Added by you. Tap the cross to take it off.
+
+                      '''
+                      : '''
+
+                      **${label.text}**
+
+                      Suggested by ${label.source == Analyser.source ? Analyser.displayName : label.source}${label.confidence == null ? '' : ' (${(label.confidence! * 100).round()}% sure)'}.
+                      Tap the cross to take it off if it is wrong.
+
+                      ''',
                   child: InputChip(
                     label: Text(label.text),
                     avatar: label.source == userSource
@@ -144,7 +156,9 @@ class _LabelEditorState extends State<LabelEditor> {
                           ),
                     visualDensity: VisualDensity.compact,
                     onDeleted: () => widget.onRemove(index),
-                    deleteButtonTooltipMessage: 'Remove "${label.text}"',
+                    // Left empty so the plain tooltip does not compete
+                    // with the Markdown one on the chip.
+                    deleteButtonTooltipMessage: '',
                   ),
                 ),
             ],

@@ -27,6 +27,8 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:photopod/widgets/tip_icon_button.dart';
+
 /// The page controls shown beneath the grid or list.
 ///
 /// An album can easily hold thousands of photos, and every thumbnail is a
@@ -81,15 +83,29 @@ class PaginationBar extends StatelessWidget {
         children: [
           Expanded(child: Text(summary, style: style)),
           if (pageCount > 1) ...[
-            IconButton(
+            TipIconButton(
               icon: const Icon(Icons.chevron_left),
-              tooltip: 'Previous page',
+              label: 'Previous page',
+              tooltip: '''
+
+              **Previous page**
+
+              Show the page of items before this one.
+
+              ''',
               onPressed: page > 0 ? () => onPage(page - 1) : null,
             ),
             Text('Page ${page + 1} of $pageCount', style: style),
-            IconButton(
+            TipIconButton(
               icon: const Icon(Icons.chevron_right),
-              tooltip: 'Next page',
+              label: 'Next page',
+              tooltip: '''
+
+              **Next page**
+
+              Show the page of items after this one.
+
+              ''',
               onPressed: page < pageCount - 1 ? () => onPage(page + 1) : null,
             ),
           ],

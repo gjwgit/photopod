@@ -52,6 +52,7 @@ import 'package:photopod/utils/formatting.dart';
 import 'package:photopod/widgets/filter_bar.dart';
 import 'package:photopod/widgets/media_grid.dart' show mediaTooltipMarkdown;
 import 'package:photopod/widgets/media_thumbnail.dart';
+import 'package:photopod/widgets/tip_icon_button.dart';
 
 part 'map_view_widgets.dart';
 
@@ -361,9 +362,16 @@ class _MapViewState extends State<MapView> {
     final buttons = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconButton(
+        TipIconButton(
           icon: const Icon(Icons.fit_screen_outlined),
-          tooltip: 'Show every place',
+          label: 'Show every place',
+          tooltip: '''
+
+          **Show every place**
+
+          Zoom the map out, or in, so every place with photos is in view.
+
+          ''',
           onPressed: _shown.isEmpty
               ? null
               : () {
@@ -371,9 +379,16 @@ class _MapViewState extends State<MapView> {
                   _fit();
                 },
         ),
-        IconButton(
+        TipIconButton(
           icon: const Icon(Icons.layers_outlined),
-          tooltip: 'Map Settings',
+          label: 'Map Settings',
+          tooltip: '''
+
+          **Map Settings**
+
+          Choose which map is drawn under your photos.
+
+          ''',
           onPressed: source == null
               ? null
               : () => showMapSettingsDialog(
@@ -382,9 +397,17 @@ class _MapViewState extends State<MapView> {
                   onChanged: _setSource,
                 ),
         ),
-        IconButton(
+        TipIconButton(
           icon: const Icon(Icons.refresh),
-          tooltip: 'Read the album again',
+          label: 'Read the album again',
+          tooltip: '''
+
+          **Read the album again**
+
+          Read your album from your Pod afresh, and the places its photos
+          were taken.
+
+          ''',
           onPressed: busy
               ? null
               : () async {

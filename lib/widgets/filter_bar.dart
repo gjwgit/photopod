@@ -30,6 +30,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'package:photopod/models/media_filter.dart';
+import 'package:photopod/widgets/tip_icon_button.dart';
 
 /// How the filter bar is used, shown from its help icon.
 
@@ -120,9 +121,16 @@ class _FilterBarState extends State<FilterBar> {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               if (filter.text.isNotEmpty)
-                IconButton(
+                TipIconButton(
                   icon: const Icon(Icons.clear),
-                  tooltip: 'Clear the filter',
+                  label: 'Clear the filter',
+                  tooltip: '''
+
+                  **Clear the filter**
+
+                  Empty the filter, to show everything again.
+
+                  ''',
                   onPressed: filter.clear,
                 ),
               const MarkdownTooltip(

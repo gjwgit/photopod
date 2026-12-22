@@ -25,6 +25,7 @@
 
 library;
 
+import 'package:markdown_tooltip/markdown_tooltip.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -132,18 +133,32 @@ class PeopleView extends StatelessWidget {
             items: sections.unprocessed,
             tileExtent: extent,
             selection: selection,
-            action: FilledButton.tonalIcon(
-              icon: const Icon(Icons.face_outlined),
-              label: const Text('Identify People'),
-              onPressed: people.isScanning
-                  ? null
-                  : () => askToAnalyse(
-                      context,
-                      people,
-                      sections.unprocessed,
-                      action: 'Identify People',
-                      finding: 'find the people in',
-                    ),
+            action: MarkdownTooltip(
+              message: '''
+
+              **Identify People**
+
+              Have the analyser you choose find the faces in these unprocessed
+              photos: TeePod, for premium privacy protection, or the Solid
+              Community analyser, for standard privacy protection. Each face
+              of someone you have named comes back named; the others are
+              listed as Unknown, for you to name. Only these photos are sent,
+              without where they were taken, and the analyser keeps no copy.
+
+              ''',
+              child: FilledButton.tonalIcon(
+                icon: const Icon(Icons.face_outlined),
+                label: const Text('Identify People'),
+                onPressed: people.isScanning
+                    ? null
+                    : () => askToAnalyse(
+                        context,
+                        people,
+                        sections.unprocessed,
+                        action: 'Identify People',
+                        finding: 'find the people in',
+                      ),
+              ),
             ),
           ),
       ],

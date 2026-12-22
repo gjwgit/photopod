@@ -33,6 +33,7 @@ import 'package:photopod/models/media_item.dart';
 import 'package:photopod/services/people.dart';
 import 'package:photopod/widgets/face_avatar.dart';
 import 'package:photopod/widgets/media_grid.dart';
+import 'package:photopod/widgets/tip_icon_button.dart';
 
 /// How the tiles in the rows of People and Tags are selected and opened,
 /// handed in by the browser that shows them, so that they behave exactly as
@@ -245,9 +246,25 @@ class PersonSection extends StatelessWidget {
               ),
               const Spacer(),
               if (onRename != null)
-                IconButton(
+                TipIconButton(
                   icon: const Icon(Icons.edit_outlined),
-                  tooltip: unnamed ? 'Name this person' : 'Rename this person',
+                  label: unnamed ? 'Name this person' : 'Rename this person',
+                  tooltip: unnamed
+                      ? '''
+
+                        **Name this person**
+
+                        Give this face a name, and it is named in every photo the
+                        analyser found it in.
+
+                        '''
+                      : '''
+
+                        **Rename this person**
+
+                        Change the name, in every photo this person was found in.
+
+                        ''',
                   onPressed: onRename,
                 ),
               ?action,

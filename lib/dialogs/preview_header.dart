@@ -160,12 +160,13 @@ class _PreviewHeader extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(
+          TipIconButton(
             icon: Icon(
               favourite ? Icons.favorite : Icons.favorite_border,
               color: favourite ? const Color(0xFFE53935) : null,
             ),
-            tooltip: favourite ? 'Remove from Favourites' : 'Add to Favourites',
+            label: favourite ? 'Remove from Favourites' : 'Add to Favourites',
+            tooltip: favouriteTooltip(favourite),
 
             // The browser's own handler also shares or unshares the photo
             // when Favourites is a shared album; without one, the heart is
@@ -179,35 +180,42 @@ class _PreviewHeader extends StatelessWidget {
               _actionButton(context, action),
           if (routes.isNotEmpty) _ShareCopyButton(item: item, routes: routes),
           if (actions != null)
-            IconButton(
+            TipIconButton(
               icon: const Icon(Icons.delete_outline),
-              tooltip: own ? 'Delete' : 'Decline this shared item',
+              label: own ? 'Delete' : 'Decline this shared item',
+              tooltip: own ? _deleteTooltip : _declineTooltip,
               onPressed: () => _delete(context),
             ),
           if (compact)
-            PopupMenuButton<_HeaderAction>(
-              icon: const Icon(Icons.more_vert),
-              tooltip: 'More',
-              onSelected: (action) => _run(context, action),
-              itemBuilder: (context) => [
-                for (final action in folded)
-                  PopupMenuItem(
-                    value: action,
-                    child: ListTile(
-                      leading: Icon(action.icon),
-                      title: Text(action.label),
-                      contentPadding: EdgeInsets.zero,
+            MarkdownTooltip(
+              message: _moreTooltip,
+              child: PopupMenuButton<_HeaderAction>(
+                icon: const Icon(Icons.more_vert),
+                // Empty, so the plain tooltip does not compete with the
+                // Markdown one.
+                tooltip: '',
+                onSelected: (action) => _run(context, action),
+                itemBuilder: (context) => [
+                  for (final action in folded)
+                    PopupMenuItem(
+                      value: action,
+                      child: ListTile(
+                        leading: Icon(action.icon),
+                        title: Text(action.label),
+                        contentPadding: EdgeInsets.zero,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             )
           else ...[
             _actionButton(context, _HeaderAction.download),
             _actionButton(context, _HeaderAction.info),
           ],
-          IconButton(
+          TipIconButton(
             icon: const Icon(Icons.close),
-            tooltip: 'Close',
+            label: 'Close',
+            tooltip: _closeTooltip,
             onPressed: () => Navigator.of(context).pop(),
           ),
         ],
@@ -216,8 +224,9 @@ class _PreviewHeader extends StatelessWidget {
   }
 
   Widget _actionButton(BuildContext context, _HeaderAction action) =>
-      IconButton(
+      TipIconButton(
         icon: Icon(action.icon),
+        label: action.label,
         tooltip: action.tooltip,
         onPressed: () => _run(context, action),
       );
@@ -276,27 +285,6 @@ void _deleteFromPreview(
 
 const double _compactHeaderWidth = 760;
 
-/// What the header offers besides Favourite, Share, Delete and Close. On a
-/// narrow screen these go into a menu.
-
-enum _HeaderAction {
-  identify(Icons.face_outlined, 'Identify People', 'Identify People'),
-  tag(Icons.sell_outlined, 'Tag Photo', 'Tag Photo'),
-  podShare(
-    podShareIcon,
-    'Pod Share',
-    'Pod Share: give other Solid users access',
-  ),
-  download(Icons.download_outlined, 'Download', 'Download the original'),
-  info(Icons.info_outline, 'Get Info', 'Get Info');
-
-  const _HeaderAction(this.icon, this.label, this.tooltip);
-
-  final IconData icon;
-  final String label;
-  final String tooltip;
-}
-
 /// The preview's Share button, which hands a copy of the photo or video to
 /// another application: Signal, WhatsApp, Teams, email, or anything that
 /// takes a paste.
@@ -318,31 +306,44 @@ class _ShareCopyButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final icon = Icon(Icons.adaptive.share);
-    const tooltip = 'Share a copy with another app';
+    const tooltip = '''
+
+    **Share**
+
+    Send a copy of this photo or video to another app, such as Signal,
+    WhatsApp, Teams or email. Unlike Pod Share, the copy is out of your Pod
+    and out of your hands.
+
+    ''';
 
     if (routes.length == 1) {
-      return IconButton(
+      return TipIconButton(
         icon: icon,
+        label: 'Share',
         tooltip: tooltip,
         onPressed: () => _follow(context, routes.single),
       );
     }
 
-    return PopupMenuButton<ShareRoute>(
-      icon: icon,
-      tooltip: tooltip,
-      onSelected: (route) => _follow(context, route),
-      itemBuilder: (context) => [
-        for (final route in routes)
-          PopupMenuItem(
-            value: route,
-            child: ListTile(
-              leading: Icon(shareRouteIcon(route)),
-              title: Text(shareRouteLabel(route)),
-              contentPadding: EdgeInsets.zero,
+    return MarkdownTooltip(
+      message: tooltip,
+      child: PopupMenuButton<ShareRoute>(
+        icon: icon,
+        // Empty, so the plain tooltip does not compete with the Markdown one.
+        tooltip: '',
+        onSelected: (route) => _follow(context, route),
+        itemBuilder: (context) => [
+          for (final route in routes)
+            PopupMenuItem(
+              value: route,
+              child: ListTile(
+                leading: Icon(shareRouteIcon(route)),
+                title: Text(shareRouteLabel(route)),
+                contentPadding: EdgeInsets.zero,
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 

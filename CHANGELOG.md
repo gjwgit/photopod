@@ -32,6 +32,7 @@ Williams](https://togaware.com/graham.williams.html).
 
 ## 1.3 AI Tools - Face and Tag
 
++ Every tooltip is Markdown, Identify and Tag buttons get one [1.3.47 20261222 gjw]
 + Split five long source files to keep each under 300 lines [1.3.46 20261221 gjw]
 + Default profile menu, snap keeps key via secret portal [1.3.45 20261221 gjw]
 + Get Info shows where the photo date came from, and sets it [1.3.44 20261216 gjw]

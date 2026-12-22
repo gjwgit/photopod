@@ -97,9 +97,10 @@ class _FullScreenPreviewState extends State<_FullScreenPreview> {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
-        leading: IconButton(
+        leading: TipIconButton(
           icon: const Icon(Icons.close),
-          tooltip: 'Close',
+          label: 'Close',
+          tooltip: _closeTooltip,
           onPressed: () => Navigator.of(context).pop(),
         ),
         titleSpacing: 0,
@@ -209,19 +210,21 @@ class _PreviewBottomBar extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          IconButton(
+          TipIconButton(
             icon: Icon(
               favourite ? Icons.favorite : Icons.favorite_border,
               color: favourite ? const Color(0xFFE53935) : null,
             ),
-            tooltip: favourite ? 'Remove from Favourites' : 'Add to Favourites',
+            label: favourite ? 'Remove from Favourites' : 'Add to Favourites',
+            tooltip: favouriteTooltip(favourite),
             onPressed: () => actions == null
                 ? favourites.toggleAll([item])
                 : actions.onToggleFavourite(item),
           ),
           if (routes.isNotEmpty) _ShareCopyButton(item: item, routes: routes),
-          IconButton(
+          TipIconButton(
             icon: Icon(_HeaderAction.info.icon),
+            label: _HeaderAction.info.label,
             tooltip: _HeaderAction.info.tooltip,
             onPressed: () => _runPreviewAction(
               context,
@@ -232,27 +235,32 @@ class _PreviewBottomBar extends StatelessWidget {
             ),
           ),
           if (actions != null)
-            IconButton(
+            TipIconButton(
               icon: const Icon(Icons.delete_outline),
-              tooltip: own ? 'Delete' : 'Decline this shared item',
+              label: own ? 'Delete' : 'Decline this shared item',
+              tooltip: own ? _deleteTooltip : _declineTooltip,
               onPressed: () => _deleteFromPreview(context, item, actions),
             ),
-          PopupMenuButton<_HeaderAction>(
-            icon: const Icon(Icons.more_horiz),
-            tooltip: 'More',
-            onSelected: (action) =>
-                _runPreviewAction(context, action, item, actions, onChanged),
-            itemBuilder: (context) => [
-              for (final action in folded)
-                PopupMenuItem(
-                  value: action,
-                  child: ListTile(
-                    leading: Icon(action.icon),
-                    title: Text(action.label),
-                    contentPadding: EdgeInsets.zero,
+          MarkdownTooltip(
+            message: _moreTooltip,
+            child: PopupMenuButton<_HeaderAction>(
+              icon: const Icon(Icons.more_horiz),
+              // Empty, so the plain tooltip does not compete with the Markdown one.
+              tooltip: '',
+              onSelected: (action) =>
+                  _runPreviewAction(context, action, item, actions, onChanged),
+              itemBuilder: (context) => [
+                for (final action in folded)
+                  PopupMenuItem(
+                    value: action,
+                    child: ListTile(
+                      leading: Icon(action.icon),
+                      title: Text(action.label),
+                      contentPadding: EdgeInsets.zero,
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ],
       ),

@@ -26,6 +26,7 @@
 library;
 
 import 'package:gap/gap.dart';
+import 'package:markdown_tooltip/markdown_tooltip.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -171,18 +172,32 @@ class _TagListState extends State<_TagList> {
             items: unprocessed,
             tileExtent: extent,
             selection: widget.selection,
-            action: FilledButton.tonalIcon(
-              icon: const Icon(Icons.sell_outlined),
-              label: const Text('Tag Photos'),
-              onPressed: widget.tags.isScanning
-                  ? null
-                  : () => askToAnalyse(
-                      context,
-                      widget.tags,
-                      unprocessed,
-                      action: 'Tag Photos',
-                      finding: 'say what is shown in',
-                    ),
+            action: MarkdownTooltip(
+              message: '''
+
+              **Tag Photos**
+
+              Have the analyser you choose say what these unprocessed photos
+              show, such as Beach, Dog or Receipt: TeePod, for premium privacy
+              protection, or the Solid Community analyser, for standard
+              privacy protection. The tags show here and in Get Info, where
+              you can keep or remove each one. Only these photos are sent,
+              without where they were taken, and the analyser keeps no copy.
+
+              ''',
+              child: FilledButton.tonalIcon(
+                icon: const Icon(Icons.sell_outlined),
+                label: const Text('Tag Photos'),
+                onPressed: widget.tags.isScanning
+                    ? null
+                    : () => askToAnalyse(
+                        context,
+                        widget.tags,
+                        unprocessed,
+                        action: 'Tag Photos',
+                        finding: 'say what is shown in',
+                      ),
+              ),
             ),
           ),
       ],

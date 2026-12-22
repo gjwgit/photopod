@@ -172,7 +172,7 @@ void main() {
       ),
     );
     expect(find.text('Canberra'), findsOneWidget);
-    await tester.tap(find.byTooltip('Forget this place'));
+    await tester.tap(find.bySemanticsLabel('Forget this place'));
     expect(told, isTrue);
     expect(chosen, isNull);
   });

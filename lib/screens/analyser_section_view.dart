@@ -39,6 +39,7 @@ import 'package:photopod/models/media_item.dart';
 import 'package:photopod/services/analyser_section.dart';
 import 'package:photopod/services/media_index.dart';
 import 'package:photopod/services/pod_keys.dart';
+import 'package:photopod/widgets/tip_icon_button.dart';
 
 /// What a section of the album worked out by the Analyser looks like around
 /// its own content: a status line, the buttons that choose the analyser and
@@ -244,24 +245,48 @@ class _AnalyserSectionViewState<T extends AnalyserSection, C>
           Expanded(
             child: Text(summary, style: Theme.of(context).textTheme.bodySmall),
           ),
-          IconButton(
+          TipIconButton(
             icon: Icon(
               chosen == AnalyserBackend.teePod
                   ? Icons.verified_user_outlined
                   : Icons.shield_outlined,
             ),
+            label: 'Choose the analyser',
             tooltip: chosen == null
-                ? 'Choose the analyser'
-                : 'Analyser: ${chosen.label} (${chosen.privacy.toLowerCase()}). '
-                      'Tap to change it.',
+                ? '''
+
+                **Choose the analyser**
+
+                Pick which analyser looks at your photos: TeePod, for premium
+                privacy protection, or the Solid Community analyser, for
+                standard privacy protection.
+
+                '''
+                : '''
+
+                **Analyser: ${chosen.label}**
+
+                The photos you ask about are sent to ${chosen.label}, with
+                ${chosen.privacy.toLowerCase()}. Tap to choose another
+                analyser.
+
+                ''',
             onPressed: section.isScanning
                 ? null
                 : () => showAnalyserChoiceDialog(context),
           ),
           _buildDeleteButton(section, busy),
-          IconButton(
+          TipIconButton(
             icon: const Icon(Icons.refresh),
-            tooltip: 'Read the album again',
+            label: 'Read the album again',
+            tooltip: '''
+
+            **Read the album again**
+
+            Read your album from your Pod afresh, to pick up anything added
+            or changed elsewhere.
+
+            ''',
             onPressed: busy ? null : () => _refresh(force: true),
           ),
         ],
@@ -273,10 +298,10 @@ class _AnalyserSectionViewState<T extends AnalyserSection, C>
   // photos when there are any, and otherwise in every photo.
 
   Widget _buildDeleteButton(T section, bool busy) {
-    final String tooltip;
+    final String label;
     final VoidCallback? onPressed;
     if (widget.selected.isEmpty) {
-      tooltip = '${widget.deleteLabel} of All Photos';
+      label = '${widget.deleteLabel} of All Photos';
       onPressed = busy || section.scannedCount == 0
           ? null
           : () => _deleteResults(section, null);
@@ -288,7 +313,7 @@ class _AnalyserSectionViewState<T extends AnalyserSection, C>
               section.hasResultsFor(item.path))
             item,
       ];
-      tooltip = photos.isEmpty
+      label = photos.isEmpty
           ? 'None of the selected photos has any ${widget.lookingFor} found '
                 'in it to delete'
           : '${widget.deleteLabel} of the ${_selectedPhrase(photos.length)}';
@@ -296,9 +321,18 @@ class _AnalyserSectionViewState<T extends AnalyserSection, C>
           ? null
           : () => _deleteResults(section, photos);
     }
-    return IconButton(
+    return TipIconButton(
       icon: const Icon(Icons.delete_sweep_outlined),
-      tooltip: tooltip,
+      label: label,
+      tooltip:
+          '''
+
+      **$label**
+
+      Forget the ${widget.lookingFor} the analyser found, so the photos can
+      be looked at afresh. The photos themselves are not touched.
+
+      ''',
       onPressed: onPressed,
     );
   }

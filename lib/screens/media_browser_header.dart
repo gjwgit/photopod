@@ -109,11 +109,18 @@ extension MediaBrowserHeader on MediaBrowserState {
           ],
           if (context.read<SharedWithMe>().error != null) ...[
             const Gap(8),
-            Tooltip(
+            MarkdownTooltip(
               message:
-                  'What other people have shared with you could not be '
-                  'read, so it may be missing.\n\n'
-                  '${context.read<SharedWithMe>().error}',
+                  '''
+
+                  **Shared items may be missing**
+
+                  What other people have shared with you could not be read,
+                  so it may be missing.
+
+                  ${context.read<SharedWithMe>().error}
+
+                  ''',
               child: Icon(
                 Icons.warning_amber_outlined,
                 size: 16,
@@ -123,10 +130,16 @@ extension MediaBrowserHeader on MediaBrowserState {
           ],
           if (index.isTruncated) ...[
             const Gap(8),
-            Tooltip(
+            MarkdownTooltip(
               message:
-                  'Only the first $maxScannedFolders folders of your album '
-                  'were read, so some items may be missing.',
+                  '''
+
+                  **Some items may be missing**
+
+                  Only the first $maxScannedFolders folders of your album
+                  were read, so some items may be missing.
+
+                  ''',
               child: Icon(
                 Icons.info_outline,
                 size: 16,

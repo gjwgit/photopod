@@ -32,6 +32,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import 'package:gap/gap.dart';
+import 'package:markdown_tooltip/markdown_tooltip.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -46,12 +47,15 @@ import 'package:photopod/services/media_catalog.dart';
 import 'package:photopod/services/pod_media_service.dart';
 import 'package:photopod/services/thumbnail_cache.dart';
 import 'package:photopod/utils/formatting.dart';
+import 'package:photopod/widgets/media_grid.dart' show favouriteTooltip;
 import 'package:photopod/widgets/media_thumbnail.dart';
+import 'package:photopod/widgets/tip_icon_button.dart';
 import 'package:photopod/widgets/video_preview.dart';
 
 part 'preview_full_screen.dart';
 part 'preview_header.dart';
 part 'preview_route.dart';
+part 'preview_tooltips.dart';
 
 /// Preview [item].
 ///
@@ -244,13 +248,27 @@ class _PreviewDialogState extends State<_PreviewDialog> {
       children: [
         _buildArrow(
           icon: Icons.chevron_left,
-          tooltip: 'Previous',
+          label: 'Previous',
+          tooltip: '''
+
+          **Previous**
+
+          Show the photo or video before this one.
+
+          ''',
           onPressed: _hasPrevious ? () => _go(-1) : null,
         ),
         Flexible(child: body),
         _buildArrow(
           icon: Icons.chevron_right,
-          tooltip: 'Next',
+          label: 'Next',
+          tooltip: '''
+
+          **Next**
+
+          Show the photo or video after this one.
+
+          ''',
           onPressed: _hasNext ? () => _go(1) : null,
         ),
       ],
@@ -259,12 +277,14 @@ class _PreviewDialogState extends State<_PreviewDialog> {
 
   Widget _buildArrow({
     required IconData icon,
+    required String label,
     required String tooltip,
     required VoidCallback? onPressed,
   }) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 4),
-    child: IconButton(
+    child: TipIconButton(
       icon: Icon(icon, size: 36),
+      label: label,
       tooltip: tooltip,
       onPressed: onPressed,
     ),
