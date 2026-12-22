@@ -385,9 +385,19 @@ extension MediaBrowserActions on MediaBrowserState {
     if (!await _ensureSecurityKey(context)) return;
     if (!context.mounted) return;
 
-    unawaited(section.analyse(photos, backend: backend));
+    // Say how it went once it is over, wherever the user is by then: the
+    // section's own status line is seen only in People or Tags.
+
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    unawaited(
+      section.analyse(photos, backend: backend).then((_) {
+        final outcome = section.outcome;
+        if (outcome == null) return;
+        messenger?.showSnackBar(SnackBar(content: Text(outcome)));
+      }),
+    );
     final count = photos.length == 1 ? 'one photo' : '${photos.length} photos';
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+    messenger?.showSnackBar(
       SnackBar(
         content: Text(
           '$doing $count with ${backend.label} (${backend.privacy.toLowerCase()}). '

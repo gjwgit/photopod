@@ -236,6 +236,58 @@ a Confidential Space *debug* image, which its operator can look inside, so
 `allowDebugImage` is true; set it to false once TeePod runs on a
 production image.
 
+## People: how a face becomes a name
+
+**From PhotoPod's side.** When the user taps **Identify People**, each
+chosen photo's large rendition, stripped of its EXIF, XMP, IPTC and
+comments (`withoutMetadata` in `lib/services/analyser_inbox.dart`), goes
+to the chosen analyser. For every face it finds, the analyser answers with
+a box (as fractions of the photo's width and height), a detection score, a
+small square picture of the face, and a 512-number ArcFace embedding that
+describes the face. The analyser keeps nothing, and it never names anyone.
+
+PhotoPod does the grouping itself, in `FaceBook`
+(`lib/models/face_book.dart`). A new face joins the person whose faces it
+is most like on average, when the cosine similarity is at least 0.40
+(`faceMatchThreshold`), and otherwise starts a new, unnamed person. The
+same person matched themselves at 0.64 to 0.84 in testing, and strangers at
+no more than 0.07. Comparing with the average of each person's faces,
+rather than with any single face, keeps one blurred face from joining two
+people together. A photo looked at again keeps each face with the person
+it was under, so a name or a merge is never undone.
+
+Naming is always the user's. Naming an Unknown person in People, or a face
+chip in Get Info, names every face filed under them, past and future. A
+name the user typed in Get Info before any analysis also counts: once a
+face is found where that name's box is, or it is the only face in a photo
+given only one name, that person takes the name. Two people found to be
+the same can be merged by giving them the same name.
+
+Everything is kept, encrypted, in the user's Pod. `faces.json` holds the
+faces file: every face with its box, picture and embedding, every person
+with their name or alias, and every photo already looked at, so that none
+is sent twice. `catalog.json` holds who is in each photo, as Get Info
+shows it and the filter searches it. A named person is listed there as
+found by the analyser, and the user's own entries always win.
+
+**From the photo's side.** The photo itself is never changed. The original
+stays as the camera wrote it, EXIF and all, and nothing is written into it:
+no names, no face regions, no tags. What the analyser sees is a copy that
+says nothing about where, when or with what it was taken. On the Solid
+Community analyser that copy sits encrypted in a Pod folder shared with the
+analyser only while the request runs, and is deleted with the analyser's
+answers once they are filed. With TeePod it goes straight to the enclave
+and nothing is left in the Pod. Everything learnt about the photo lives
+beside it in PhotoPod's encrypted files, keyed by its stored name.
+
+So the names travel with PhotoPod, not with the file. A downloaded photo
+carries no names. A photo shared in an album carries the names its owner
+gave, as part of the album's shared details, not the faces file. An export
+includes the faces (`photopod_faces.json`) only when the user chooses to
+keep them. Deleting a photo forgets its faces, and **People** has a button
+to delete the faces found in the selected photos, or in all of them, so
+that they can be looked at afresh.
+
 ## Getting started
 
 ```bash

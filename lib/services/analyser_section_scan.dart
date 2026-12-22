@@ -123,7 +123,19 @@ extension _Scan on AnalyserSection {
       await Future<void>.delayed(_lookEvery);
       final listing = await _collect();
       if (listing.done) {
-        _status = null;
+        // The Analyser says it is done, yet a photo still waiting was never
+        // answered: it could not open it, as when the key shared is not
+        // the one the photo was encrypted with. Say so, rather than leave
+        // the photo under Unprocessed without a word.
+
+        final count = listing.waiting.length;
+        _status = count == 0
+            ? null
+            : 'The ${Analyser.displayName} could not read $count '
+                  '${count == 1 ? 'photo' : 'photos'}, so '
+                  '${count == 1 ? 'it stays' : 'they stay'} under '
+                  'Unprocessed.';
+        _unread += count;
         return;
       }
       if (listing.answered.isNotEmpty || listing.waiting.length != waiting) {
@@ -132,6 +144,7 @@ extension _Scan on AnalyserSection {
       }
       if (DateTime.now().difference(lastProgress) > _patience) {
         final count = listing.waiting.length;
+        _unread += count;
         _status =
             'The ${Analyser.displayName} did not answer, so $count '
             '${count == 1 ? 'photo was' : 'photos were'} not looked at, and '
@@ -179,6 +192,7 @@ extension _Scan on AnalyserSection {
         if (!_forgotten.contains(path)) {
           if (fileAnswer(path, answer, url: _urlOf[path])) _failed++;
           photos.add(path);
+          _answered++;
         }
         filed.add(key);
       } on Object catch (e) {

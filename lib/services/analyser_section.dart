@@ -104,6 +104,12 @@ abstract class AnalyserSection extends ChangeNotifier {
   int _toDo = 0;
   int _failed = 0;
   int _waiting = 0;
+
+  // How many photos the last look had answered, and how many it left
+  // unanswered, for [outcome].
+
+  int _answered = 0;
+  int _unread = 0;
   String? _status;
   String? _error;
 
@@ -232,6 +238,30 @@ abstract class AnalyserSection extends ChangeNotifier {
   String? get status => _status;
 
   String? get error => _error;
+
+  /// How the last look went, in a sentence, once it is over: what went
+  /// wrong, or how many photos were looked at. Null when it looked at none
+  /// and nothing went wrong, as when there was nothing to look at.
+
+  String? get outcome {
+    if (_error != null) return 'The $lookingFor were not found: $_error';
+    if (_unread > 0) {
+      return _status ??
+          '$_unread ${_unread == 1 ? 'photo was' : 'photos were'} not looked '
+              'at, and ${_unread == 1 ? 'stays' : 'stay'} under Unprocessed.';
+    }
+    if (_answered == 0) {
+      if (_failed == 0) return null;
+      return '$_failed ${_failed == 1 ? 'photo' : 'photos'} could not be '
+          'read, so ${_failed == 1 ? 'it stays' : 'they stay'} under '
+          'Unprocessed.';
+    }
+    final photos = _answered == 1 ? 'one photo' : '$_answered photos';
+    final unreadable = _failed == 0
+        ? ''
+        : ', $_failed of them could not be read';
+    return 'Looked for $lookingFor in $photos$unreadable.';
+  }
 
   /// How many of the user's photos have been looked at.
 
@@ -429,6 +459,8 @@ abstract class AnalyserSection extends ChangeNotifier {
     _error = null;
     _status = null;
     _failed = 0;
+    _answered = 0;
+    _unread = 0;
     _done = 0;
     _toDo = 0;
     notifyListeners();

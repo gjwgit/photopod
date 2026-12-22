@@ -143,6 +143,7 @@ extension _TeePodScan on AnalyserSection {
             final content = await teePodAnswer(answer, photo.picture);
             if (fileAnswer(photo.path, content, url: photo.url)) _failed++;
             unfiled.add(photo.path);
+            _answered++;
           } on Object catch (e) {
             _failed++;
             debugPrint(
