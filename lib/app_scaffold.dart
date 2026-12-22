@@ -30,6 +30,7 @@ import 'package:provider/provider.dart';
 import 'package:solidui/solidui.dart';
 
 import 'package:photopod/constants/app.dart';
+import 'package:photopod/dialogs/session_expired_dialog.dart';
 import 'package:photopod/models/albums.dart';
 import 'package:photopod/models/favourites.dart';
 import 'package:photopod/models/library_section.dart';
@@ -79,6 +80,11 @@ class _AppScaffoldState extends State<AppScaffold> {
       context.read<Favourites>().load();
       context.read<Albums>().load();
       context.read<AlbumSharing>().load();
+
+      // As in InnerPod and RadioPod, note at start up when a previous login
+      // has since expired, rather than leave an empty Library to explain it.
+
+      noteExpiredSession(context);
     });
   }
 

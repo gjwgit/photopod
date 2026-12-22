@@ -32,6 +32,7 @@ Williams](https://togaware.com/graham.williams.html).
 
 ## 1.3 AI Tools - Face and Tag
 
++ Note at start up when a previous Pod login has expired [1.3.49 20261223 gjw]
 + Identify and Tag report photos the analyser could not read [1.3.48 20261222 gjw]
 + Every tooltip is Markdown, Identify and Tag buttons get one [1.3.47 20261222 gjw]
 + Split five long source files to keep each under 300 lines [1.3.46 20261221 gjw]
