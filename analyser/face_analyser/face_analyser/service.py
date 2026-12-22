@@ -234,7 +234,7 @@ class AnalyserService:
 
         for item in inbox.items_in(self.client.list_container(url)):
             try:
-                answer = self._analyse(kind, item, keys)
+                answer, version = self._analyse(kind, item, keys)
             except NotFoundError:
                 continue
             except (SolidError, crypto.DecryptionError) as e:
@@ -245,7 +245,7 @@ class AnalyserService:
                 continue
 
             try:
-                self._answer(kind, url, item, share.key, answer)
+                self._answer(kind, url, item, share.key, answer, version)
                 self.client.delete(item.url)
             except SolidError as e:
                 report.errors.append(f'{item.key}: {e}')
@@ -265,47 +265,50 @@ class AnalyserService:
         return report
 
     def _analyse(self, kind: InboxKind, item: inbox.InboxItem,
-                 keys: dict[str, bytes]) -> dict[str, Any]:
+                 keys: dict[str, bytes]) -> tuple[dict[str, Any], str | None]:
         """The answer for one photo: what was found in it, or why it could
-        not be read. A photo that cannot be read would fail the same way
-        again, so it is answered rather than left in the inbox."""
+        not be read, and the encryption version the photo came in. A photo
+        that cannot be read would fail the same way again, so it is answered
+        rather than left in the inbox."""
 
         answer: dict[str, Any] = {'format': kind.result_format, 'version': 1,
                                   'model': kind.engine.model_id,
                                   'analysed': _now()}
         text = self.client.get_text(item.url)
+        plaintext, version = inbox.open_document(
+            text, item.url, keys, self.config)
         try:
-            image = inbox.decode_request(
-                inbox.decrypt_document(text, item.url, keys, self.config),
-                kind.request_format)
+            image = inbox.decode_request(plaintext, kind.request_format)
             found = kind.engine.analyse(image)
             del image
-        except crypto.DecryptionError:
-            raise
         except (inbox.RequestError, ImageError, ValueError) as e:
             log.info('%s: %s', item.url, e)
             answer['failed'] = str(e)
-            return answer
+            return answer, version
         answer.update(model=found.get('model', answer['model']),
                       width=found['width'], height=found['height'])
         answer.update({name: found[name] for name in kind.fields})
-        return answer
+        return answer, version
 
     def _answer(self, kind: InboxKind, inbox_url: str, item: inbox.InboxItem,
-                key: bytes, answer: dict[str, Any]) -> None:
+                key: bytes, answer: dict[str, Any],
+                version: str | None = None) -> None:
         """Write [answer] beside the photo, encrypted with the inbox's key, in
         the form solidpod's `writePod(inheritKeyFrom:)` writes, so that
-        PhotoPod reads it with `readPod()` like any file of its own."""
+        PhotoPod reads it with `readPod()` like any file of its own. It is
+        encrypted as the photo was, [version] (see crypto.ENC_VERSION_GCM),
+        so that the PhotoPod that asked can read it, however old."""
 
         url = f'{inbox_url}{item.key}{kind.result_suffix}'
         owner = paths.web_id_of(
             paths.owner_pod_root(inbox_url, self.config.analyser.app_dir_name))
         iv = crypto.random_iv()
+        content = json.dumps(answer, separators=(',', ':'))
         self.client.put_text(url, turtle.encrypted_document(
             file_url=url,
             resource_path=paths.resource_path_in_pod(url, owner),
             iv_b64=base64.b64encode(iv).decode('ascii'),
-            enc_data_b64=crypto.aes_ctr_encrypt(
-                json.dumps(answer, separators=(',', ':')), key, iv),
+            enc_data_b64=crypto.encrypt_content(content, key, iv, version),
             inherit_key_from=paths.resource_path_in_pod(inbox_url, owner),
+            enc_version=version,
         ))

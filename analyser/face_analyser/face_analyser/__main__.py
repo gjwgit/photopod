@@ -30,7 +30,9 @@ Authors: Tony Chen
 #   python -m face_analyser --config config.yaml analyse PHOTO...
 #
 # Exit status 2 is a configuration error, which the systemd unit does not
-# restart on, since restarting cannot fix it.
+# restart on, since restarting cannot fix it. A Solid server that is down or
+# restarting is not one: `watch` waits for it, and the other commands exit
+# with status 1.
 
 from __future__ import annotations
 
@@ -38,13 +40,17 @@ import argparse
 import json
 import logging
 import sys
+import time
 from pathlib import Path
+
+import httpx
 
 from . import __version__, notify
 from .config import Config, ConfigError, load
 from .engine import FaceEngine, ImageError
-from .inbox import shared_inboxes
-from .keys import KeyStoreError, PodKeys
+from .crypto import DecryptionError
+from .inbox import items_in as inbox_items, open_document, shared_inboxes
+from .keys import KeyStoreError, PodKeys, SharedResource
 from .models import TAG_IMAGE_MODEL, ModelError, ensure_all, ensure_siglip
 from .service import AnalyserService, NotShared
 from .tagger import TagEngine, embed_vocabulary
@@ -52,7 +58,13 @@ from .solid_client import SolidClient, SolidError
 
 log = logging.getLogger('face_analyser')
 
+EXIT_UNAVAILABLE = 1
 EXIT_CONFIG = 2
+
+# How long `watch` waits, at most, between attempts to reach a Solid server
+# that is down or restarting.
+
+_MAX_STARTUP_PAUSE = 300.0
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -137,12 +149,17 @@ def main(argv: list[str] | None = None) -> int:
                          config.analyser.client_secret,
                          timeout=config.analyser.request_timeout)
     try:
-        client.login()
-        keys = PodKeys(client, config)
-        keys.unlock()
+        keys = _open_analyser_pod(client, config,
+                                  wait=args.command == 'watch')
     except (SolidError, KeyStoreError) as e:
+        client.close()
         print(f'The Analyser Pod cannot be used: {e}', file=sys.stderr)
+        if isinstance(e, SolidError) and e.transient:
+            return EXIT_UNAVAILABLE
         return EXIT_CONFIG
+    except KeyboardInterrupt:
+        client.close()
+        return 0
 
     service = AnalyserService(config, client, keys, engine, tagger)
     try:
@@ -159,6 +176,40 @@ def main(argv: list[str] | None = None) -> int:
         client.close()
 
 
+def _open_analyser_pod(client: SolidClient, config: Config, *,
+                       wait: bool) -> PodKeys:
+    """Log in to the Analyser Pod and unlock its keys.
+
+    The service is commonly started with the Solid server, at boot or after
+    an upgrade, and the server may not be answering yet. With `wait`, a
+    server that is down or restarting is tried again, at growing intervals,
+    until it answers; only an answer that says the configuration is wrong
+    (unknown credentials, a Pod not initialised, a wrong security key) ends
+    the service.
+    """
+
+    pause = max(1.0, config.watch.reconnect_seconds)
+    delay = min(5.0, pause)
+    while True:
+        try:
+            client.login()
+            keys = PodKeys(client, config)
+            keys.unlock()
+            return keys
+        except httpx.TransportError as e:
+            if not wait:
+                raise SolidError(f'cannot reach the Solid server: {e!r}') from e
+            log.warning('The Solid server cannot be reached (%r); trying '
+                        'again in %.0f s', e, delay)
+        except SolidError as e:
+            if not (wait and e.transient):
+                raise
+            log.warning('The Solid server is not ready (%s); trying again in '
+                        '%.0f s', e, delay)
+        time.sleep(delay)
+        delay = min(delay * 2, max(pause, _MAX_STARTUP_PAUSE))
+
+
 def _check(config: Config, service: AnalyserService) -> int:
     for kind in service.kinds:
         print(f'OK    {kind.name} model loads ({kind.engine.model_id})')
@@ -170,11 +221,13 @@ def _check(config: Config, service: AnalyserService) -> int:
     except SolidError as e:
         print(f'FAIL  cannot read the shared keys: {e}')
         return 1
+    failed = False
     for kind in service.kinds:
         inboxes = shared_inboxes(shared, config, kind.fragment)
         print(f'OK    {len(inboxes)} Pod(s) share a {kind.name} inbox now')
-        for url in sorted(inboxes):
+        for url, share in sorted(inboxes.items()):
             print(f'      {url}')
+            failed |= not _check_inbox(service, url, share)
     try:
         channel = notify.subscription_service(
             service.client, config.analyser.pod_root)
@@ -182,7 +235,46 @@ def _check(config: Config, service: AnalyserService) -> int:
         print(f'FAIL  the server cannot say when requests are made: {e}')
         return 1
     print(f'OK    requests are notified through {channel}')
-    return 0
+    return 1 if failed else 0
+
+
+def _check_inbox(service: AnalyserService, url: str,
+                 share: SharedResource) -> bool:
+    """Whether the key shared for the inbox at [url] opens the photos
+    waiting there. Prints what it finds."""
+
+    try:
+        items = inbox_items(service.client.list_container(url))
+    except SolidError as e:
+        print(f'      INFO  cannot list it: {e}')
+        return True
+    if not items:
+        print('      INFO  no photo waiting')
+        return True
+    good = True
+    for item in items:
+        text = service.client.get_text(item.url)
+        changed = _modified(service.client, item.url)
+        try:
+            _, version = open_document(text, item.url, {url: share.key},
+                                       service.config)
+        except DecryptionError as e:
+            good = False
+            print(f'      FAIL  {item.key}: {e}; written {changed}')
+        else:
+            print(f'      OK    {item.key}: opens '
+                  f'({version or "v1, AES-SIC"}); written {changed}')
+    return good
+
+
+def _modified(client: SolidClient, url: str) -> str:
+    """When the resource at [url] last changed, as the server says."""
+
+    try:
+        response = client.request('HEAD', url)
+    except Exception as e:  # noqa: BLE001 - only a diagnosis
+        return f'(unknown: {e!r})'
+    return response.headers.get('Last-Modified', '(not given)')
 
 
 def _run_once(service: AnalyserService, web_ids: list[str]) -> int:

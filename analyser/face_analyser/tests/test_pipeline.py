@@ -213,10 +213,18 @@ class PipelineTest(unittest.TestCase):
             inbox_path)
         self.assertEqual(turtle.single(fields[paths.APPS_TERMS + 'path']),
                          f'{inbox_path}{key}{suffix}')
-        return json.loads(crypto.aes_ctr_decrypt(
+        return json.loads(crypto.decrypt_content(
             turtle.single(fields[paths.APPS_TERMS + 'encData']),
             folder_key,
-            base64.b64decode(turtle.single(fields[paths.APPS_TERMS + 'iv']))))
+            base64.b64decode(turtle.single(fields[paths.APPS_TERMS + 'iv'])),
+            turtle.single(fields.get(paths.APPS_TERMS + 'encVersion'))))
+
+    def answer_version(self, key: str) -> str | None:
+        """The encryption version the answer for [key] names."""
+
+        url = f'{self.inbox}{key}{RESULT_SUFFIX}'
+        fields = turtle.triple_map(self.client.resources[url], base=url)[url]
+        return turtle.single(fields.get(paths.APPS_TERMS + 'encVersion'))
 
     # -- Looks -------------------------------------------------------------
 
@@ -283,6 +291,28 @@ class PipelineTest(unittest.TestCase):
         self.assertIn(url, self.client.resources)
         self.assertNotIn(f'{self.inbox}{"a" * 32}{RESULT_SUFFIX}',
                          self.client.resources)
+
+    def test_a_photo_from_an_older_photopod_is_answered_in_kind(self):
+        # Before solidpod 2.1.3, content was AES-SIC and named no version;
+        # the answer must be too, or that PhotoPod could not read it.
+        url = f'{self.inbox}{"a" * 32}.enc.ttl'
+        self.client.resources[url] = encrypted_resource(
+            url, {'format': REQUEST_FORMAT, 'version': 1,
+                  'image': base64.b64encode(b'photo a').decode()},
+            self.folder_key, inherit_from=INBOX_PATH, version=None)
+
+        report = self.service.run(ALICE)
+
+        self.assertEqual((report.analysed, report.errors), (1, []))
+        self.assertIsNone(self.answer_version('a' * 32))
+        self.assertEqual(self.answer('a' * 32)['format'], RESULT_FORMAT)
+
+    def test_a_photo_from_solidpod_2_1_3_is_answered_with_gcm(self):
+        self.leave('a' * 32, b'photo a')
+
+        self.service.run(ALICE)
+
+        self.assertEqual(self.answer_version('a' * 32), 'v2')
 
     def test_watching_answers_on_each_notification(self):
         self.client.resources[f'{SERVER}/analyser/.well-known/solid'] = (
