@@ -390,6 +390,15 @@ class _AnalyserSectionViewState<T extends AnalyserSection, C>
         error,
       );
     }
+
+    // Before the album has been read even once, as at startup, or while it
+    // is being read, an empty list says only that the photos are still to
+    // come, so the spinner shows rather than the page asking for photos to
+    // be added flashing up before they appear.
+
+    if (empty && (index.isLoading || index.scannedAt == null)) {
+      return const Center(child: CircularProgressIndicator());
+    }
     if (empty) {
       return analyserMessage(
         context,
