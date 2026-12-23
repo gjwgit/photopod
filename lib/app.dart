@@ -41,6 +41,7 @@ import 'package:photopod/models/view_prefs.dart';
 import 'package:photopod/services/album_sharing.dart';
 import 'package:photopod/services/media_index.dart';
 import 'package:photopod/services/people.dart';
+import 'package:photopod/services/pod_login_record.dart';
 import 'package:photopod/services/shared_with_me.dart';
 import 'package:photopod/services/tags.dart';
 
@@ -59,7 +60,13 @@ import 'package:photopod/services/tags.dart';
 /// three times over.
 
 class App extends StatelessWidget {
-  const App({super.key});
+  const App({super.key, this.skipLogin = true});
+
+  /// Whether to go straight into the app at start-up, rather than show the
+  /// login page. A saved session that can be restored goes straight in
+  /// either way. See [PodLoginRecord].
+
+  final bool skipLogin;
 
   @override
   Widget build(BuildContext context) {
@@ -97,8 +104,12 @@ class App extends StatelessWidget {
           // lands on an empty Library ready to take photos dropped on it.
           // Dropping some, or logging in from the profile menu or the
           // banner above each section, opens the photos in their own Pod.
+          //
+          // 20261223 gjw Once a Pod has been used, a session that cannot be
+          // restored stops at the login page instead, whose close button
+          // still goes into the app without a Pod.
 
-          skipLogin: true,
+          skipLogin: skipLogin,
           title: appTitle.replaceAll(' - ', '\n'),
           image: const AssetImage('assets/images/app_image.jpg'),
           logo: const AssetImage('assets/images/app_icon.png'),

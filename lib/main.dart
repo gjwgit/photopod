@@ -33,6 +33,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:photopod/app.dart';
 import 'package:photopod/constants/app.dart';
 import 'package:photopod/services/place_regions.dart';
+import 'package:photopod/services/pod_login_record.dart';
 
 /// Start PhotoPod.
 ///
@@ -78,5 +79,10 @@ void main() async {
     });
   }
 
-  runApp(const App());
+  // 20261223 gjw Skip the login page only on a device that has never been
+  // logged in to a Pod from PhotoPod. See PodLoginRecord.
+
+  final skipLogin = !await PodLoginRecord.seen();
+
+  runApp(App(skipLogin: skipLogin));
 }

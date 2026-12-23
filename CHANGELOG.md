@@ -32,6 +32,7 @@ Williams](https://togaware.com/graham.williams.html).
 
 ## 1.3 AI Tools - Face and Tag
 
++ Login page at start up once a Pod has been used, else straight in [1.3.51 20261223 gjw]
 + Spinner at start up, not an empty People or Tags page [1.3.50 20261223 gjw]
 + Note at start up when a previous Pod login has expired [1.3.49 20261223 gjw]
 + Identify and Tag report photos the analyser could not read [1.3.48 20261222 gjw]
