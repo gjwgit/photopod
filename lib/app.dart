@@ -41,7 +41,6 @@ import 'package:photopod/models/view_prefs.dart';
 import 'package:photopod/services/album_sharing.dart';
 import 'package:photopod/services/media_index.dart';
 import 'package:photopod/services/people.dart';
-import 'package:photopod/services/pod_login_record.dart';
 import 'package:photopod/services/shared_with_me.dart';
 import 'package:photopod/services/tags.dart';
 
@@ -60,13 +59,7 @@ import 'package:photopod/services/tags.dart';
 /// three times over.
 
 class App extends StatelessWidget {
-  const App({super.key, this.skipLogin = true});
-
-  /// Whether to go straight into the app at start-up, rather than show the
-  /// login page. A saved session that can be restored goes straight in
-  /// either way. See [PodLoginRecord].
-
-  final bool skipLogin;
+  const App({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -108,8 +101,15 @@ class App extends StatelessWidget {
           // 20261223 gjw Once a Pod has been used, a session that cannot be
           // restored stops at the login page instead, whose close button
           // still goes into the app without a Pod.
+          //
+          // 20261224 gjw solidui 2.3 now keeps the login record and decides
+          // this, with skipLogin left unset.
+          //
+          // 20261224 gjw appDirectory names PhotoPod's folder on the Pod and
+          // the record solidui keeps of a Pod login on this device. The app
+          // name already lowercases to it, so the Pod folder is unchanged.
 
-          skipLogin: skipLogin,
+          appDirectory: 'photopod',
           title: appTitle.replaceAll(' - ', '\n'),
           image: const AssetImage('assets/images/app_image.jpg'),
           logo: const AssetImage('assets/images/app_icon.png'),

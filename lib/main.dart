@@ -33,7 +33,6 @@ import 'package:window_manager/window_manager.dart';
 import 'package:photopod/app.dart';
 import 'package:photopod/constants/app.dart';
 import 'package:photopod/services/place_regions.dart';
-import 'package:photopod/services/pod_login_record.dart';
 
 /// Start PhotoPod.
 ///
@@ -79,10 +78,9 @@ void main() async {
     });
   }
 
-  // 20261223 gjw Skip the login page only on a device that has never been
-  // logged in to a Pod from PhotoPod. See PodLoginRecord.
+  // 20261224 gjw solidui 2.3 now keeps the record of a Pod login on this
+  // device and decides from it whether start-up shows the login page, with
+  // skipLogin left unset on SolidLogin.
 
-  final skipLogin = !await PodLoginRecord.seen();
-
-  runApp(App(skipLogin: skipLogin));
+  runApp(const App());
 }

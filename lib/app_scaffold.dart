@@ -27,7 +27,6 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:solidpod/solidpod.dart' show isUserLoggedIn;
 import 'package:solidui/solidui.dart';
 
 import 'package:photopod/constants/app.dart';
@@ -41,7 +40,6 @@ import 'package:photopod/services/media_catalog.dart';
 import 'package:photopod/services/media_index.dart';
 import 'package:photopod/services/people.dart';
 import 'package:photopod/services/pod_keys.dart';
-import 'package:photopod/services/pod_login_record.dart';
 import 'package:photopod/services/tags.dart';
 import 'package:photopod/services/thumbnail_cache.dart';
 
@@ -81,24 +79,7 @@ class _AppScaffoldState extends State<AppScaffold> {
       context.read<Favourites>().load();
       context.read<Albums>().load();
       context.read<AlbumSharing>().load();
-
-      // 20261223 gjw This scaffold appears afresh after every login, so it is
-      // where a login is noticed and recorded. From then on, start-up shows
-      // the login page whenever the saved session cannot be restored.
-
-      _recordLogin();
     });
-  }
-
-  /// Record a Pod login, should there be one. A login state that cannot be
-  /// found out records nothing.
-
-  Future<void> _recordLogin() async {
-    try {
-      if (await isUserLoggedIn()) await PodLoginRecord.note();
-    } on Object catch (e) {
-      debugPrint('[AppScaffold] login state unknown: $e');
-    }
   }
 
   /// Read the album, the hearts and the albums from the Pod again, for the
