@@ -30,9 +30,13 @@ then please show some ❤️ and tap on the star at
 This app is authored by Tony Chen and [Graham
 Williams](https://togaware.com/graham.williams.html).
 
+## 1.4 Slideshow
+
++ Slideshow key i shows album, file name and date of photo [1.4.1 20261226 gjw]
++ Fullscreen button shows the album photos as a slideshow [1.4.0 20261225 gjw]
+
 ## 1.3 AI Tools - Face and Tag
 
-+ Fullscreen button shows the album photos as a slideshow [1.3.53 20261225 gjw]
 + Pod login record now kept by solidui 2.3 [1.3.52 20261224 gjw]
 + Start into app if no Pod, else Login page if timed out [1.3.51 20261223 gjw]
 + Spinner at start up, not an empty People or Tags page [1.3.50 20261223 gjw]

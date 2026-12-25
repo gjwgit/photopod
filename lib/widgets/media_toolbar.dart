@@ -428,8 +428,9 @@ class MediaToolbar extends StatelessWidget {
           Fill the screen with the photos on show, one after another, every
           few seconds, and keep the screen awake. It starts from the
           selected photo, if there is one. Left and right arrows, or a swipe,
-          step back and forward, and Space pauses. Tap, or press Escape, to
-          come back.
+          step back and forward, Space pauses, and I shows or hides the
+          album, file name and date along the bottom. Tap, or press Escape,
+          to come back.
 
           ''',
           ),

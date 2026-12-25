@@ -36,6 +36,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'package:photopod/models/media_item.dart';
 import 'package:photopod/services/thumbnail_cache.dart';
+import 'package:photopod/widgets/slideshow_caption.dart';
 
 /// How long each photo stays on screen before the next.
 
@@ -47,18 +48,30 @@ const slideshowInterval = Duration(seconds: 5);
 /// does.
 ///
 /// A tap, Escape or Back returns to the album. The left and right arrow
-/// keys, or a swipe, step back and forward, and Space pauses and resumes.
+/// keys, or a swipe, step back and forward, Space pauses and resumes, and
+/// I shows or hides a caption along the bottom naming the album, the file
+/// and the date of the photo on show.
 ///
 /// Each photo is shown from its large rendition, as the preview shows it,
 /// and the next is fetched while the current one is on show. A photo that
 /// cannot be read is passed over.
 
 class Slideshow extends StatefulWidget {
-  const Slideshow({super.key, required this.items, this.initialIndex = 0});
+  const Slideshow({
+    super.key,
+    required this.items,
+    this.albums,
+    this.initialIndex = 0,
+  });
 
   /// The photos to cycle through, in display order.
 
   final List<MediaItem> items;
+
+  /// The album each of [items] is shown from, in the same order, for the
+  /// caption. Without it the caption names no album.
+
+  final List<String>? albums;
 
   /// Where in [items] the slideshow starts.
 
@@ -69,11 +82,13 @@ class Slideshow extends StatefulWidget {
   static Future<void> open(
     BuildContext context,
     List<MediaItem> items, {
+    List<String>? albums,
     int initialIndex = 0,
   }) => Navigator.of(context, rootNavigator: true).push(
     MaterialPageRoute<void>(
       fullscreenDialog: true,
-      builder: (_) => Slideshow(items: items, initialIndex: initialIndex),
+      builder: (_) =>
+          Slideshow(items: items, albums: albums, initialIndex: initialIndex),
     ),
   );
 
@@ -92,8 +107,16 @@ class _SlideshowState extends State<Slideshow> {
 
   MediaItem? _shown;
 
+  /// Where in the list [_shown] sits, for the album the caption names.
+
+  int _shownAt = 0;
+
   Timer? _timer;
   bool _paused = false;
+
+  /// Whether the caption along the bottom is on show.
+
+  bool _caption = false;
 
   /// How many photos in a row could not be read. Once that is every one of
   /// them the slideshow stops trying and says so.
@@ -165,6 +188,7 @@ class _SlideshowState extends State<Slideshow> {
       _index = index;
       _bytes = bytes;
       _shown = item;
+      _shownAt = index;
     });
 
     // Fetch the next photo now, so that it is ready when its turn comes.
@@ -199,6 +223,8 @@ class _SlideshowState extends State<Slideshow> {
     _paused ? _timer?.cancel() : _schedule();
   }
 
+  void _toggleCaption() => setState(() => _caption = !_caption);
+
   void _exit() => Navigator.of(context).maybePop();
 
   @override
@@ -211,6 +237,7 @@ class _SlideshowState extends State<Slideshow> {
           const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _step(-1),
           const SingleActivator(LogicalKeyboardKey.arrowRight): () => _step(1),
           const SingleActivator(LogicalKeyboardKey.space): _togglePause,
+          const SingleActivator(LogicalKeyboardKey.keyI): _toggleCaption,
         },
         child: Focus(
           autofocus: true,
@@ -229,6 +256,16 @@ class _SlideshowState extends State<Slideshow> {
                   duration: const Duration(milliseconds: 800),
                   child: _buildPhoto(),
                 ),
+                if (_caption && _shown != null)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: SlideshowCaption(
+                      item: _shown!,
+                      album: widget.albums?[_shownAt],
+                    ),
+                  ),
                 if (_paused)
                   const Positioned(
                     right: 24,

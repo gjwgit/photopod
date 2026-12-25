@@ -266,15 +266,40 @@ extension MediaBrowserActions on MediaBrowserState {
 
   /// Show the photos this section shows, one after another, filling the
   /// screen: from the first selected photo, or else from the first of them.
+  ///
+  /// In the Albums section, with a photo selected in an album, only that
+  /// album is shown; with none, every album is shown in turn. Each photo
+  /// carries the name of the album it is shown from, for the caption.
 
   Future<void> _slideshow(BuildContext context) async {
-    final photos = _sortedFiles.where((item) => item.isPhoto).toList();
+    final photos = <MediaItem>[];
+    final albums = <String>[];
+
+    if (widget.section == LibrarySection.albums) {
+      final only = _selected.isEmpty ? null : _selectedAlbum;
+      for (final entry in _albumEntries(context)) {
+        if (only != null && entry.id != only) continue;
+        for (final item in entry.items.where((item) => item.isPhoto)) {
+          photos.add(item);
+          albums.add(entry.title ?? entry.name);
+        }
+      }
+    } else {
+      photos.addAll(_sortedFiles.where((item) => item.isPhoto));
+      albums.addAll(List.filled(photos.length, widget.section.label));
+    }
     if (photos.isEmpty) return;
+
     final selected = _selectedFiles.where((item) => item.isPhoto);
     final start = selected.isEmpty
         ? 0
         : photos.indexWhere((item) => item.id == selected.first.id);
-    await Slideshow.open(context, photos, initialIndex: start < 0 ? 0 : start);
+    await Slideshow.open(
+      context,
+      photos,
+      albums: albums,
+      initialIndex: start < 0 ? 0 : start,
+    );
   }
 
   /// Describe the first selected file.
