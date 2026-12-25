@@ -30,8 +30,9 @@ then please show some ❤️ and tap on the star at
 This app is authored by Tony Chen and [Graham
 Williams](https://togaware.com/graham.williams.html).
 
-## 1.4 Slideshow
+## 1.4 Slideshow and Fullscreen
 
++ Slideshow caption adds where the photo was taken [1.4.2 20261226 gjw]
 + Slideshow key i shows album, file name and date of photo [1.4.1 20261226 gjw]
 + Fullscreen button shows the album photos as a slideshow [1.4.0 20261225 gjw]
 

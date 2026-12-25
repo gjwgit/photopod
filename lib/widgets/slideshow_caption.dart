@@ -28,11 +28,13 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:photopod/models/media_item.dart';
+import 'package:photopod/services/media_catalog.dart';
+import 'package:photopod/services/place_regions.dart';
 import 'package:photopod/utils/formatting.dart';
 
-/// The album, the file name and the date of the photo on show, written
-/// light on a band that darkens towards the bottom of the screen so that it
-/// reads over any photo.
+/// The album, the file name, the date and the place of the photo on show,
+/// written light on a band that darkens towards the bottom of the screen so
+/// that it reads over any photo.
 
 class SlideshowCaption extends StatelessWidget {
   const SlideshowCaption({super.key, required this.item, this.album});
@@ -45,14 +47,34 @@ class SlideshowCaption extends StatelessWidget {
 
   final String? album;
 
-  /// What the caption says: the album, the file name and the date, those
-  /// that are known, between dots.
+  /// What the caption says: the album, the file name, the date and the
+  /// [place], those that are known, between dots.
 
-  static String textOf(MediaItem item, String? album) => [
+  static String textOf(MediaItem item, String? album, {String? place}) => [
     if (album != null && album.isNotEmpty) album,
     item.name,
     if (item.date != null) formatDateTime(item.date),
+    if (place != null && place.isNotEmpty) place,
   ].join('  ·  ');
+
+  /// Where [item] was taken, by name where that can be had: the place the
+  /// user or Name Places gave it, or else the region nearest where the
+  /// photo says it was taken. A photo out of reach of every region, out at
+  /// sea say, is placed by its latitude and longitude. Null when the photo
+  /// does not say where it was taken.
+
+  static String? placeOf(MediaItem item) {
+    final entry = MediaCatalog.entryOf(item.path);
+    final named = entry?.place?.name;
+    if (named != null && named.isNotEmpty) return named;
+
+    final location = entry?.location;
+    if (location == null) return null;
+    final region = PlaceRegions.regionOf(location);
+    if (region != unknownRegion) return region;
+    final (latitude, longitude) = location;
+    return '${latitude.toStringAsFixed(4)}, ${longitude.toStringAsFixed(4)}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +89,7 @@ class SlideshowCaption extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 32, 72, 20),
         child: Text(
-          textOf(item, album),
+          textOf(item, album, place: placeOf(item)),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(color: Colors.white, fontSize: 16),

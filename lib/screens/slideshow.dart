@@ -49,8 +49,8 @@ const slideshowInterval = Duration(seconds: 5);
 ///
 /// A tap, Escape or Back returns to the album. The left and right arrow
 /// keys, or a swipe, step back and forward, Space pauses and resumes, and
-/// I shows or hides a caption along the bottom naming the album, the file
-/// and the date of the photo on show.
+/// I shows or hides a caption along the bottom naming the album, the file,
+/// the date and the place of the photo on show.
 ///
 /// Each photo is shown from its large rendition, as the preview shows it,
 /// and the next is fetched while the current one is on show. A photo that

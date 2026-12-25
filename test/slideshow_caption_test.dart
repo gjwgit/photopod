@@ -50,6 +50,17 @@ void main() {
     );
   });
 
+  test('the caption ends with the place, when it is known', () {
+    expect(
+      SlideshowCaption.textOf(_item(), 'Holiday', place: 'Canberra'),
+      'Holiday  ·  beach.jpg  ·  Canberra',
+    );
+  });
+
+  test('a photo that does not say where it was taken has no place', () {
+    expect(SlideshowCaption.placeOf(_item()), isNull);
+  });
+
   test('the caption leaves out what is not known', () {
     expect(SlideshowCaption.textOf(_item(), null), 'beach.jpg');
     expect(SlideshowCaption.textOf(_item(), ''), 'beach.jpg');
