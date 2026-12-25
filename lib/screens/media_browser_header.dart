@@ -40,6 +40,7 @@ extension MediaBrowserHeader on MediaBrowserState {
       section: widget.section,
       selectionCount: _selected.length,
       fileCount: files.length,
+      photoCount: _sortedFiles.where((item) => item.isPhoto).length,
       allFavourite: context.read<Favourites>().containsAll(files),
       sortOption: _sortShown,
       sortOptions: _sortChoices,

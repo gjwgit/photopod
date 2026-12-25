@@ -63,6 +63,10 @@ class MediaActions {
 
   final VoidCallback onPreview;
 
+  /// Show the photos on show one after another, filling the screen.
+
+  final VoidCallback onSlideshow;
+
   /// Show everything known about the first selected file.
 
   final VoidCallback onGetInfo;
@@ -146,6 +150,7 @@ class MediaActions {
     required this.onShareCopy,
     required this.onView,
     required this.onPreview,
+    required this.onSlideshow,
     required this.onGetInfo,
     required this.onDownload,
     required this.onExport,

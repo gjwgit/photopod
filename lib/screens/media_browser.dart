@@ -64,6 +64,7 @@ import 'package:photopod/models/media_filter.dart';
 import 'package:photopod/models/media_item.dart';
 import 'package:photopod/models/view_prefs.dart';
 import 'package:photopod/screens/people_view.dart';
+import 'package:photopod/screens/slideshow.dart';
 import 'package:photopod/screens/tags_view.dart';
 import 'package:photopod/services/album_sharing.dart';
 import 'package:photopod/services/analyser_section.dart';

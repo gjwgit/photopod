@@ -40,6 +40,7 @@ extension MediaBrowserActions on MediaBrowserState {
         shareCopies(context, _selectedFiles, route, origin: origin),
     onView: () => showViewOptionsDialog(context),
     onPreview: () => _previewFirst(context),
+    onSlideshow: () => _slideshow(context),
     onGetInfo: () => _getInfo(context),
     onDownload: () => downloadMedia(context, _selectedFiles),
     onExport: () => _export(context),
@@ -261,6 +262,19 @@ extension MediaBrowserActions on MediaBrowserState {
       actions: _previewActions(context),
     );
     await _catchUpAnalysed();
+  }
+
+  /// Show the photos this section shows, one after another, filling the
+  /// screen: from the first selected photo, or else from the first of them.
+
+  Future<void> _slideshow(BuildContext context) async {
+    final photos = _sortedFiles.where((item) => item.isPhoto).toList();
+    if (photos.isEmpty) return;
+    final selected = _selectedFiles.where((item) => item.isPhoto);
+    final start = selected.isEmpty
+        ? 0
+        : photos.indexWhere((item) => item.id == selected.first.id);
+    await Slideshow.open(context, photos, initialIndex: start < 0 ? 0 : start);
   }
 
   /// Describe the first selected file.

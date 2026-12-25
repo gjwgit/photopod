@@ -69,6 +69,7 @@ class MediaToolbar extends StatelessWidget {
     required this.section,
     required this.selectionCount,
     required this.fileCount,
+    this.photoCount = 0,
     required this.allFavourite,
     required this.sortOption,
     required this.actions,
@@ -97,6 +98,11 @@ class MediaToolbar extends StatelessWidget {
   /// has nothing to preview, nothing to describe and no heart to give.
 
   final int fileCount;
+
+  /// How many photos the section shows altogether, selected or not, which
+  /// the slideshow steps through. With none there is no Fullscreen button.
+
+  final int photoCount;
 
   /// Whether every selected file already carries a heart, which decides
   /// whether the heart button offers to add one or to take it away.
@@ -409,6 +415,23 @@ class MediaToolbar extends StatelessWidget {
                 ),
               ),
             ),
+          ),
+        if (photoCount > 0)
+          _button(
+            icon: Icons.fullscreen,
+            label: 'Fullscreen',
+            onPressed: actions.onSlideshow,
+            tooltip: '''
+
+          **Fullscreen**
+
+          Fill the screen with the photos on show, one after another, every
+          few seconds, and keep the screen awake. It starts from the
+          selected photo, if there is one. Left and right arrows, or a swipe,
+          step back and forward, and Space pauses. Tap, or press Escape, to
+          come back.
+
+          ''',
           ),
         if (sortOptions.isNotEmpty)
           _SortButton(
