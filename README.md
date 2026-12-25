@@ -29,6 +29,33 @@ photos.
 
 ## Features
 
+The same list is in the app's About dialogue and on the Solid Community
+[showcase](https://solidcommunity.au/showcase/). What needs a Solid Pod
+says so.
+
+- Run it in the browser with no login, keeping photos in the browser, or install
+  it on Android, Linux, macOS or Windows.
+- Drag photos (JPG, PNG, GIF, TIFF) and videos (MP4, MOV) onto the app, or add
+  them with the picker.
+- Browse your Library as a wall of tiles, photos and videos together.
+- Put a heart on anything and find it again under Favourites.
+- Gather photos and videos into Albums of your own.
+- Play an album as a fullscreen slideshow, with its album, name, date and place
+  a key away.
+- Play videos without leaving the app.
+- See on a Map where your photos were taken.
+- Sort by name, by date or by the place each photo was taken.
+- Get Info for the size, the camera, the exposure, the dimensions and the place.
+- Add, delete, duplicate and rename photos and videos.
+- Send copies to Signal, WhatsApp or email through the share sheet.
+- Identify the people in your photos (Pod only).
+- Tag your photos with what they show (Pod only).
+- Keep photos and videos encrypted with your security key (Pod only).
+- Pod Share photos, videos and albums with others by WebID (Pod only).
+- Have your photos, hearts and albums follow you to all your devices (Pod only).
+
+## Feature details
+
 - Sign in with the standard Solid-OIDC flow through
   [solidui](https://pub.dev/packages/solidui)'s login screen.
 - Photos: JPG, JPEG, PNG, GIF and TIFF. Videos: MP4 and MOV.
@@ -58,7 +85,7 @@ photos.
   Nothing is copied: they see the items where they are, on your Pod.
 - **Share** a copy of the selected photos and videos, or of the one
   you are previewing, with any other app, such as Signal, WhatsApp,
-  Teamsor email, through the device's own share sheet. On the
+  Teams or email, through the device's own share sheet. On the
   desktop, **Copy** puts the photo on the clipboard to paste wherever
   you like; on Linux, which has no share sheet, Copy is the way to
   share. Pod Share has its own icon, so that the familiar share icon
@@ -74,6 +101,12 @@ photos.
   the photos that do not say where under Others. The regions are bundled
   with the app from [GeoNames](https://www.geonames.org/) (CC BY 4.0), so
   where your photos were taken is never sent anywhere to name it.
+- **Fullscreen** in the toolbar plays the photos on show as a slideshow,
+  each for five seconds, from the selected photo if there is one. In
+  Albums it plays the album the selection is in, or every album in turn.
+  The arrow keys or a swipe step back and forward, Space pauses, **i**
+  shows the album, file name, date and place along the bottom, and a tap
+  or Escape comes back. The screen is kept awake while it plays.
 - Selecting and previewing follow the platform. On the desktop and the
   web, click a photo to select it, hold Ctrl (Command on a Mac) while
   clicking to select several, click an empty area to clear the

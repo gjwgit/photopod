@@ -264,31 +264,44 @@ class _AppScaffoldState extends State<AppScaffold> {
 
         Key features:
 
-        🖼️ Browse the album as a wall of tiles, photos and videos together;
+        🌐 Run it in the browser with no login, keeping photos in the browser, or
+        install it on Android, Linux, macOS or Windows;
+
+        ➕ Drag photos (JPG, PNG, GIF, TIFF) and videos (MP4, MOV) onto the app,
+        or add them with the picker;
+
+        🖼️ Browse your Library as a wall of tiles, photos and videos together;
 
         ❤️ Put a heart on anything and find it again under Favourites;
 
-        📚 Gather photos and videos into albums of your own;
+        📚 Gather photos and videos into Albums of your own;
 
-        🙂 Find the people in your photos, with their faces kept in your Pod;
-
-        🏷️ Find your photos by what they show, with their tags kept in your Pod;
-
-        🗺️ See where your photos were taken, on a map;
-
-        ℹ️ Get Info for the size, the camera, the settings and the place;
+        🎞️ Play an album as a fullscreen slideshow, with its album, name, date
+        and place a key away;
 
         🎬 Play videos without leaving the app;
 
-        ➕ Add, delete, duplicate and rename photos and videos;
+        🗺️ See on a Map where your photos were taken;
 
-        🔐 Share photos and videos with other Solid users by WebID;
+        ↕️ Sort by name, by date or by the place each photo was taken;
 
-        ↕️ Sort by name, date or location, and page through large albums;
+        ℹ️ Get Info for the size, the camera, the exposure, the dimensions and
+        the place;
 
-        🎨 Theme switching (light/dark/system);
+        ✏️ Add, delete, duplicate and rename photos and videos;
 
-        🧭 Responsive navigation (rail ↔ drawer).
+        📤 Send copies to Signal, WhatsApp or email through the share sheet;
+
+        🙂 Identify the people in your photos (Pod only);
+
+        🏷️ Tag your photos with what they show (Pod only);
+
+        🔐 Keep photos and videos encrypted with your security key (Pod only);
+
+        👥 Pod Share photos, videos and albums with others by WebID (Pod only);
+
+        🔄 Have your photos, hearts and albums follow you to all your devices
+        (Pod only).
 
         For more information, visit the
         [PhotoPod]($appPage) web page and our
